@@ -4,17 +4,13 @@ from pydantic import BaseModel, Field
 
 
 class SquadPlayerOut(BaseModel):
+    # No ratings here on purpose: players pick their XI blind (owner's rule).
     room_player_id: int
     name: str
     role: str
     country: str
     is_overseas: bool
     sold_price: int | None = None
-    ovr: int | None = None
-    bat_pp: int | None = None
-    bat_mid: int | None = None
-    bat_death: int | None = None
-    batting_position: str | None = None
 
 
 class MatchSimTeamOut(BaseModel):
@@ -32,7 +28,7 @@ class LineupSlotOut(BaseModel):
     role: str | None = None
     is_overseas: bool = False
     phase: str | None = None  # PP, MID, DEATH, OVR; None for an empty slot
-    rating: float
+    # Per-player ratings are never sent; only the team overall is revealed.
 
 
 class TeamResultOut(BaseModel):

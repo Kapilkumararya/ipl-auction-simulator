@@ -2532,8 +2532,8 @@ h3 {
 
 .xi-slot {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
-  grid-template-areas: "no who rating" "no tools tools";
+  grid-template-columns: 40px 1fr;
+  grid-template-areas: "no who" "no tools";
   align-items: center;
   gap: 4px var(--space-3);
   min-height: 56px;
@@ -2543,7 +2543,7 @@ h3 {
 }
 
 @media (min-width: 480px) {
-  .xi-slot { grid-template-columns: 44px 1fr auto auto; grid-template-areas: "no who rating tools"; }
+  .xi-slot { grid-template-columns: 44px 1fr auto; grid-template-areas: "no who tools"; }
 }
 
 .xi-slot.is-target { outline: 2px dashed var(--live); outline-offset: -2px; }
@@ -2577,15 +2577,6 @@ h3 {
 }
 
 .xi-slot__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-
-.xi-slot__rating {
-  grid-area: rating;
-  font-family: var(--font-display);
-  font-size: 1.7rem;
-  line-height: 1;
-  min-width: 2.2ch;
-  text-align: right;
-}
 
 .xi-slot__tools { grid-area: tools; display: flex; gap: 4px; justify-content: flex-end; }
 
@@ -2643,7 +2634,6 @@ h3 {
 .xi-phase--DEATH { background: var(--danger-soft); color: #ff9da0; }
 .xi-phase--OVR { background: rgba(52, 211, 153, 0.12); color: var(--ok); }
 
-.xi-stats { display: inline-flex; gap: 8px; font-size: 0.75rem; color: var(--text-muted); }
 
 .xi-bench { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 
@@ -2679,7 +2669,14 @@ h3 {
 
 .xi-bar__score { display: grid; }
 
-.xi-bar__value { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; }
+.xi-bar__hidden {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
 
 .xi-bar__error { flex-basis: 100%; order: 3; }
 
@@ -2793,7 +2790,7 @@ h3 {
 
 .sim-lineup__row {
   display: grid;
-  grid-template-columns: 28px 1fr auto auto auto;
+  grid-template-columns: 28px 1fr auto auto;
   align-items: center;
   gap: var(--space-2);
   padding: 6px 0;
@@ -2801,17 +2798,16 @@ h3 {
   font-size: 0.9rem;
 }
 
-.sim-lineup__row.is-empty { color: var(--text-faint); grid-template-columns: 28px 1fr auto; }
+.sim-lineup__row.is-empty { color: var(--text-faint); grid-template-columns: 28px 1fr; }
 
 .sim-lineup__no { color: var(--text-muted); font-weight: 700; }
 
 .sim-lineup__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.sim-lineup__rating { font-weight: 800; min-width: 2.4ch; text-align: right; }
 
 @media (max-width: 479px) {
   .sim-lineup__row .xi-phase { display: none; }
-  .sim-lineup__row { grid-template-columns: 24px 1fr auto auto; }
+  .sim-lineup__row { grid-template-columns: 24px 1fr auto; }
 }
 
 /* Winner reveal reuses the SOLD moment: team fill, stamp, longer hold. */

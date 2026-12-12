@@ -97,7 +97,7 @@ def _build_results(sim: MatchSim, participants, squads) -> tuple[list[TeamResult
         for pos in range(1, XI_SIZE + 1):
             rp = by_id.get(ids[pos - 1]) if pos <= len(ids) else None
             if rp is None:
-                slots.append(LineupSlotOut(position=pos, rating=0))
+                slots.append(LineupSlotOut(position=pos))
                 ratings.append(0.0)
                 continue
             rating = slot_rating(rp.player.role, pos, rp.player.ovr, rp.player.sim_stats)
@@ -110,7 +110,6 @@ def _build_results(sim: MatchSim, participants, squads) -> tuple[list[TeamResult
                     role=rp.player.role,
                     is_overseas=rp.player.is_overseas,
                     phase=phase_for(rp.player.role, pos),
-                    rating=rating,
                 )
             )
         scored.append((team_overall(ratings), p, slots))
@@ -136,15 +135,6 @@ def _build_results(sim: MatchSim, participants, squads) -> tuple[list[TeamResult
 
 
 def _squad_out(rp: RoomPlayer) -> SquadPlayerOut:
-    stats = rp.player.sim_stats or {}
-
-    def _int(key):
-        v = stats.get(key)
-        try:
-            return int(v) if v is not None else None
-        except (TypeError, ValueError):
-            return None
-
     return SquadPlayerOut(
         room_player_id=rp.id,
         name=rp.player.name,
@@ -152,11 +142,6 @@ def _squad_out(rp: RoomPlayer) -> SquadPlayerOut:
         country=rp.player.country,
         is_overseas=rp.player.is_overseas,
         sold_price=rp.sold_price,
-        ovr=rp.player.ovr if rp.player.ovr is not None else _int("ovr"),
-        bat_pp=_int("bat_pp"),
-        bat_mid=_int("bat_mid"),
-        bat_death=_int("bat_death"),
-        batting_position=rp.player.batting_position,
     )
 
 
@@ -176,7 +161,7 @@ async def _state(db: AsyncSession, room: Room, user: User) -> MatchSimStateOut:
         xi_size=XI_SIZE,
         my_participant_id=me.id if me else None,
         my_required=_required(len(my_squad)),
-        my_squad=[_squad_out(rp) for rp in my_squad],
+        my_squad=[_squad_out(rp) for rp in sorted(my_squad, key=lambda rp: rp.player.name)],
         my_lineup=lineups.get(me.id) if me else None,
         teams=[
             MatchSimTeamOut(

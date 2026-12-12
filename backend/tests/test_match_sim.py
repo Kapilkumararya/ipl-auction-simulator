@@ -86,6 +86,8 @@ async def test_match_sim_flow(client, db_session_factory, tmp_path):
     st = client.post(f"/api/rooms/{code}/match-sim/start", headers=host).json()
     assert st["status"] == "PICKING" and st["my_required"] == 11 and len(st["my_squad"]) == 14
 
+    rating_keys = {"ovr", "bat_pp", "bat_mid", "bat_death", "bowl_ovr", "rating", "sim_stats"}
+    assert all(rating_keys.isdisjoint(p) for p in st["my_squad"])
     squad = {p["name"]: p["room_player_id"] for p in st["my_squad"]}
     bad = client.put(f"/api/rooms/{code}/match-sim/lineup", headers=host, json={"room_player_ids": [squad["Bat 0"]] * 11})
     assert bad.status_code == 422
@@ -108,6 +110,7 @@ async def test_match_sim_flow(client, db_session_factory, tmp_path):
     top, second = final["results"]
     assert top["team_name"] == "CSK" and top["rank"] == 1
     assert top["score"] == pytest.approx(round((3 * 90 + 2 * 70 + 50 + 5 * 80) / 11, 2))
+    assert all("rating" not in s for r in final["results"] for s in r["lineup"])
     assert [s["phase"] for s in top["lineup"][:6]] == ["PP", "PP", "PP", "MID", "MID", "DEATH"]
     assert second["score"] == pytest.approx(round(5 * 60 / 11, 2))
     assert second["lineup"][5]["room_player_id"] is None
