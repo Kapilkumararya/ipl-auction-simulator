@@ -1,6 +1,78 @@
-import { useState } from "react";
-import { Crown, Gavel, Globe, Pause, Play, SkipForward, Trophy, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Clock,
+  Crown,
+  Eye,
+  Gavel,
+  Globe,
+  LogOut,
+  Pause,
+  Play,
+  SkipForward,
+  Users,
+  Wallet,
+  WifiOff,
+} from "lucide-react";
+import { BidFeed } from "../components/auction/BidFeed";
+import { ResultsView } from "../components/auction/ResultsView";
+import { SoldMoment } from "../components/auction/SoldMoment";
+import { TeamsList } from "../components/auction/TeamsList";
+import {
+  Badge,
+  Button,
+  CountryChip,
+  Drawer,
+  MoneyText,
+  RoleBadge,
+  StatBar,
+  StatusBanner,
+  TeamChip,
+  Timer,
+  Toast,
+} from "../components/ui";
 import { formatLakhs } from "../utils/currency";
+import { teamColor } from "../utils/teams";
+
+const MOMENT_MS = 1600;
+
+function initials(name) {
+  const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+/** Icon + tone for the existing bidDisabledReason strings. Display only. */
+function reasonStyle(reason) {
+  if (!reason) return null;
+  if (reason.startsWith("Reconnecting")) return { Icon: WifiOff, tone: "warn" };
+  if (reason.includes("paused")) return { Icon: Pause, tone: "warn" };
+  if (reason.startsWith("Waiting")) return { Icon: Clock, tone: "neutral" };
+  if (reason === "Spectating") return { Icon: Eye, tone: "neutral" };
+  if (reason.includes("highest bidder")) return { Icon: Crown, tone: "good" };
+  if (reason.includes("passed")) return { Icon: SkipForward, tone: "neutral" };
+  if (reason.includes("squad")) return { Icon: Users, tone: "warn" };
+  if (reason.includes("Overseas")) return { Icon: Globe, tone: "warn" };
+  if (reason.includes("max allowed bid")) return { Icon: Wallet, tone: "warn" };
+  return { Icon: Clock, tone: "neutral" };
+}
+
+function useIsNarrow(query = "(max-width: 767px)") {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [query]);
+  return narrow;
+}
+
+function isTypingTarget(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
 
 export function LiveAuctionPage({
   roomState,
@@ -16,7 +88,10 @@ export function LiveAuctionPage({
   onGoToMyTeams,
   onLeaveRoom,
 }) {
-  const [expandedTeamId, setExpandedTeamId] = useState(null);
+  const [teamsOpen, setTeamsOpen] = useState(false);
+  const [moment, setMoment] = useState(null);
+  const [announcement, setAnnouncement] = useState("");
+  const isNarrow = useIsNarrow();
 
   const myParticipant = roomState.participants.find((p) => p.user_id === currentUser.id);
   const isHost = roomState.host_user_id === currentUser.id;
@@ -31,6 +106,7 @@ export function LiveAuctionPage({
   const hasPassed =
     myParticipant && roomState.passed_participant_ids.includes(myParticipant.id);
 
+  // ---- Bid eligibility: unchanged from the original page. ----
   let bidDisabledReason = null;
   if (connectionStatus !== "connected") {
     bidDisabledReason = "Reconnecting...";
@@ -59,413 +135,402 @@ export function LiveAuctionPage({
     !myParticipant ||
     isHighestBidder ||
     hasPassed;
+  // ---- end of unchanged logic ----
 
-  const timerPct =
-    roomState.timer_duration > 0
-      ? Math.max(0, Math.min(100, (roomState.timer_remaining / roomState.timer_duration) * 100))
-      : 0;
-  const timerColor =
-    roomState.timer_remaining <= 4
-      ? "var(--danger)"
-      : roomState.timer_remaining <= 8
-      ? "var(--warning)"
-      : "var(--success)";
+  // Remember the last player on the block, so the SOLD moment can name them
+  // after the socket hook has cleared current_player.
+  const lastLotRef = useRef(null);
+  if (player) {
+    lastLotRef.current = {
+      player,
+      bid: roomState.current_bid,
+      teamName: roomState.highest_bidder_team_name,
+    };
+  }
+
+  // Fire the SOLD / UNSOLD moment from new bidLog entries.
+  const seenLogIdRef = useRef(bidLog[0]?.id ?? null);
+  const participantsRef = useRef(roomState.participants);
+  participantsRef.current = roomState.participants;
+
+  useEffect(() => {
+    const latest = bidLog[0];
+    if (!latest || latest.id === seenLogIdRef.current) return undefined;
+    seenLogIdRef.current = latest.id;
+
+    const isSold = latest.tone === "sold" && latest.text.startsWith("SOLD!");
+    const isUnsold = latest.tone === "unsold";
+    if (!isSold && !isUnsold) return undefined;
+
+    const lot = lastLotRef.current;
+    let next;
+    if (isSold) {
+      let teamName = lot?.teamName ?? null;
+      let price = lot?.bid ?? null;
+      const roomPlayerId = lot?.player?.room_player_id;
+      if (roomPlayerId != null) {
+        participantsRef.current.forEach((p) => {
+          const bought = p.bought_players.find((bp) => bp.room_player_id === roomPlayerId);
+          if (bought) {
+            teamName = p.team_name;
+            price = bought.sold_price;
+          }
+        });
+      }
+      next = { kind: "sold", playerName: lot?.player?.name, teamName, price };
+      setAnnouncement(
+        `Sold: ${lot?.player?.name ?? "player"}${teamName ? ` to ${teamName}` : ""}${
+          price != null ? ` for ${formatLakhs(price)}` : ""
+        }`
+      );
+    } else {
+      next = { kind: "unsold", playerName: lot?.player?.name };
+      setAnnouncement(`Unsold: ${lot?.player?.name ?? "player"}`);
+    }
+    setMoment(next);
+    const t = setTimeout(() => setMoment(null), MOMENT_MS);
+    return () => clearTimeout(t);
+  }, [bidLog]);
+
+  // Keyboard: B to bid, P to pass (not while typing or with a dialog open).
+  const bidRef = useRef(null);
+  bidRef.current = { bidDisabledReason, passDisabled, requiredNextBid, onPlaceBid, onPassPlayer, teamsOpen };
+  useEffect(() => {
+    function onKey(e) {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+      const s = bidRef.current;
+      if (s.teamsOpen) return;
+      const key = e.key.toLowerCase();
+      if (key === "b" && !s.bidDisabledReason) {
+        e.preventDefault();
+        s.onPlaceBid(s.requiredNextBid);
+      } else if (key === "p" && !s.passDisabled) {
+        e.preventDefault();
+        s.onPassPlayer();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   if (isCompleted) {
     return (
-      <div style={{ maxWidth: "900px", margin: "0 auto", display: "grid", gap: "1.25rem" }}>
-        <div className="card" style={{ textAlign: "center", padding: "2rem" }}>
-          <Trophy size={42} color="var(--primary)" style={{ marginBottom: "0.75rem" }} />
-          <h2 style={{ margin: "0 0 0.4rem 0" }}>Auction Completed!</h2>
-          <p className="muted" style={{ marginTop: 0 }}>
-            Room <span className="mono">{roomState.code}</span> has finished all sets. Every squad has
-            been permanently saved to your profile.
-          </p>
-          <div style={{ display: "flex", justifyContent: "center", gap: "0.75rem", marginTop: "1.2rem" }}>
-            <button type="button" className="btn btn-primary" onClick={onGoToMyTeams}>
-              <Trophy size={16} />
-              View My Teams
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={onLeaveRoom}>
-              Back to Lobby
-            </button>
-          </div>
-        </div>
-
-        <div className="card">
-          <h3 className="card-title">Final Franchise Standings</h3>
-          <div style={{ display: "grid", gap: "0.75rem", marginTop: "0.85rem" }}>
-            {roomState.participants.map((p) => (
-              <div key={p.id} className="team-row">
-                <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
-                  <span>
-                    {p.team_name} <span className="muted">(@{p.username})</span>
-                  </span>
-                  <span className="mono" style={{ color: "var(--primary)" }}>
-                    Spent {formatLakhs(roomState.starting_purse - p.remaining_purse)} • Left{" "}
-                    {formatLakhs(p.remaining_purse)}
-                  </span>
-                </div>
-                <div className="muted" style={{ fontSize: "0.85rem", marginTop: "0.35rem" }}>
-                  {p.players_bought_count} players ({p.overseas_bought_count} overseas):{" "}
-                  {p.bought_players.length > 0
-                    ? p.bought_players.map((bp) => `${bp.name} (${formatLakhs(bp.sold_price)})`).join(", ")
-                    : "No players bought"}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <>
+        <ResultsView roomState={roomState} onGoToMyTeams={onGoToMyTeams} onLeaveRoom={onLeaveRoom} />
+        <Toast message={errorMsg} onClose={clearError} />
+      </>
     );
   }
 
+  const leaderColor = roomState.highest_bidder_team_name
+    ? teamColor(roomState.highest_bidder_team_name)
+    : null;
+  const reason = reasonStyle(bidDisabledReason);
+  const lastResult = bidLog.find((item) => item.tone === "sold" || item.tone === "unsold");
+  const stats = player?.sim_stats;
+  const hasStats = stats && (stats.bat != null || stats.bowl != null);
+  const timerRemaining = roomState.timer_remaining ?? 0;
+  const timerNote =
+    player && !isPaused && (timerRemaining === 10 || timerRemaining === 4)
+      ? `${timerRemaining} seconds left`
+      : "";
+
+  const connLabel =
+    connectionStatus === "connected"
+      ? "Connected"
+      : connectionStatus === "reconnecting"
+      ? "Reconnecting"
+      : connectionStatus === "connecting"
+      ? "Connecting"
+      : "Offline";
+
   return (
-    <div>
-      <div className="auction-header-bar">
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <span className="set-badge">
-            Set {roomState.current_set_order ?? "—"}: {roomState.current_set_name ?? "Loading"}
+    <div className="auction" style={leaderColor ? { "--leader": leaderColor } : undefined}>
+      {/* Broadcast strip */}
+      <header className="strip">
+        <span className={`strip__tag ${isPaused ? "strip__tag--paused" : ""}`}>
+          <span className="strip__tag-dot" aria-hidden="true" />
+          {isPaused ? "Paused" : "Live"}
+        </span>
+        <span className="strip__set">
+          <span className="strip__set-order">Set {roomState.current_set_order ?? "—"}</span>
+          {roomState.current_set_name ?? "Loading"}
+        </span>
+        <span className="strip__meta">
+          <span>
+            <strong>{roomState.remaining_players_in_set ?? 0}</strong> left in set
           </span>
-          <span className="muted" style={{ fontSize: "0.88rem" }}>
-            Room <strong className="mono">{roomState.code}</strong> •{" "}
-            {roomState.remaining_players_in_set} left in set •{" "}
+          <span>
+            Room <strong>{roomState.code}</strong>
+          </span>
+          <span className="strip__conn">
             <span
-              style={{
-                color: connectionStatus === "connected" ? "var(--success)" : "var(--warning)",
-                fontWeight: 600,
-              }}
-            >
-              {connectionStatus}
-            </span>
+              className={`status-dot ${connectionStatus === "connected" ? "online" : "warn"}`}
+              aria-hidden="true"
+            />
+            {connLabel}
           </span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-          {isHost && (
-            <button type="button" className="btn btn-secondary" onClick={onTogglePause}>
-              {isPaused ? <Play size={16} /> : <Pause size={16} />}
-              {isPaused ? "Resume Auction" : "Pause Auction"}
-            </button>
-          )}
-          <button type="button" className="btn btn-secondary" onClick={onLeaveRoom}>
-            Leave View
-          </button>
-        </div>
-      </div>
-
-      {bannerMsg && (
-        <div className="info-banner" style={{ marginBottom: "1rem" }}>
-          {bannerMsg}
-        </div>
-      )}
-
-      {errorMsg && (
-        <div
-          className="error-banner"
-          style={{
-            marginBottom: "1rem",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span>{errorMsg}</span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ padding: "0.25rem 0.6rem", fontSize: "0.8rem" }}
-            onClick={clearError}
+        </span>
+        <span className="strip__actions">
+          {!myParticipant && <Badge tone="neutral" icon={Eye}>Spectating</Badge>}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={Users}
+            className="strip__teams-btn"
+            onClick={() => setTeamsOpen(true)}
           >
-            Dismiss
-          </button>
-        </div>
+            Teams
+          </Button>
+          {isHost && (
+            <Button variant="ghost" size="sm" icon={isPaused ? Play : Pause} onClick={onTogglePause}>
+              {isPaused ? "Resume" : "Pause"}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" icon={LogOut} onClick={onLeaveRoom}>
+            Leave
+          </Button>
+        </span>
+      </header>
+
+      {connectionStatus !== "connected" && (
+        <StatusBanner tone="warn" icon={WifiOff}>
+          {connectionStatus === "connecting"
+            ? "Connecting to the auction..."
+            : "Connection lost. Reconnecting... Bids are disabled until you're back."}
+        </StatusBanner>
+      )}
+      {isPaused && (
+        <StatusBanner tone="warn" icon={Pause}>
+          {bannerMsg || "Auction paused"}
+          {isHost ? " · Press Resume to continue." : " · Waiting for the host to resume."}
+        </StatusBanner>
+      )}
+      {!isPaused && bannerMsg && (
+        <StatusBanner tone="info" icon={Crown}>
+          {bannerMsg}
+        </StatusBanner>
       )}
 
-      <div className="auction-layout">
-        {/* Main Bidding Stage */}
-        <div style={{ display: "grid", gap: "1rem" }}>
-          <div className="card">
+      <div className="auction-grid">
+        <div className="auction-main">
+          {/* On the block */}
+          <section className="stage" aria-label="Player on the block">
             {player ? (
               <>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: "1rem",
-                    flexWrap: "wrap",
-                  }}
-                >
+                <div className="stage__player">
+                  <span className={`avatar ui-role--${player.role}`} aria-hidden="true">
+                    {initials(player.name)}
+                  </span>
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
-                      <span className={`role-badge role-${player.role}`}>{player.role}</span>
-                      <span
-                        className="role-badge"
-                        style={{
-                          background: player.is_overseas
-                            ? "rgba(244, 63, 94, 0.16)"
-                            : "rgba(148, 163, 184, 0.16)",
-                          color: player.is_overseas ? "#fda4af" : "#cbd5e1",
-                        }}
-                      >
-                        <Globe size={12} style={{ marginRight: "0.3rem" }} />
-                        {player.country} {player.is_overseas ? "(OS)" : "(IND)"}
-                      </span>
+                    <div className="eyebrow stage__eyebrow">On the block</div>
+                    <h1 className="stage__name">{player.name}</h1>
+                    <div className="stage__chips">
+                      <RoleBadge role={player.role} />
+                      <CountryChip country={player.country} isOverseas={player.is_overseas} />
+                      {player.set_name && <Badge tone="neutral">{player.set_name}</Badge>}
                     </div>
-                    <h1 style={{ margin: "0 0 0.25rem 0", fontSize: "1.9rem", letterSpacing: "-0.02em" }}>
-                      {player.name}
-                    </h1>
-                    <div className="muted" style={{ fontSize: "0.9rem" }}>
-                      Base Price:{" "}
-                      <strong className="mono" style={{ color: "var(--text)" }}>
-                        {formatLakhs(player.effective_base_price)}
-                      </strong>
-                      {player.sim_stats && (
-                        <span style={{ marginLeft: "0.9rem" }}>
-                          Ratings: BAT {player.sim_stats.bat ?? "—"} / BOWL{" "}
-                          {player.sim_stats.bowl ?? "—"}
-                        </span>
+                    <div className="stage__facts">
+                      <div className="stage__base">
+                        <span className="eyebrow stage__base-label">Base price</span>
+                        <MoneyText lakhs={player.effective_base_price} size="lg" />
+                      </div>
+                      {hasStats && (
+                        <>
+                          <StatBar label="BAT" value={stats.bat} />
+                          <StatBar label="BOWL" value={stats.bowl} />
+                        </>
                       )}
                     </div>
                   </div>
+                </div>
 
-                  <div style={{ textAlign: "right" }}>
-                    <div className="muted" style={{ fontSize: "0.78rem", textTransform: "uppercase" }}>
-                      Timer
+                <div className="scoreboard">
+                  <div className="scoreboard__bid">
+                    <div className="eyebrow">
+                      {roomState.current_bid !== null ? "Current bid" : "Opening bid"}
                     </div>
-                    <div
-                      className="mono"
-                      style={{ fontSize: "2rem", fontWeight: 800, color: timerColor }}
+                    <span
+                      key={roomState.current_bid ?? "opening"}
+                      className={`scoreboard__amount ${roomState.current_bid !== null ? "is-new" : ""}`}
                     >
-                      {roomState.timer_remaining}s
-                    </div>
-                  </div>
-                </div>
-
-                <div className="timer-track" style={{ marginTop: "0.9rem" }}>
-                  <div
-                    className="timer-fill"
-                    style={{ width: `${timerPct}%`, backgroundColor: timerColor }}
-                  />
-                </div>
-
-                <div className="bid-box">
-                  <div>
-                    <div className="muted" style={{ fontSize: "0.78rem", textTransform: "uppercase" }}>
-                      {roomState.current_bid !== null ? "Current Highest Bid" : "Opening Bid"}
-                    </div>
-                    <div className="bid-amount-hero">
                       {formatLakhs(roomState.current_bid ?? player.effective_base_price)}
+                    </span>
+                    <div className="scoreboard__leader">
+                      {roomState.highest_bidder_team_name ? (
+                        <>
+                          <TeamChip teamName={roomState.highest_bidder_team_name} size="sm" />
+                          {isHighestBidder && <span className="scoreboard__you">You lead</span>}
+                        </>
+                      ) : (
+                        <span>No bids yet</span>
+                      )}
                     </div>
                   </div>
-                  <div>
-                    <div className="muted" style={{ fontSize: "0.78rem", textTransform: "uppercase" }}>
-                      Leading Franchise
-                    </div>
-                    <div style={{ fontSize: "1.25rem", fontWeight: 700, marginTop: "0.35rem" }}>
-                      {roomState.highest_bidder_team_name || "No bids yet"}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="action-bar">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ padding: "0.95rem 1.25rem", fontSize: "1.05rem" }}
-                    disabled={Boolean(bidDisabledReason)}
-                    onClick={() => onPlaceBid(requiredNextBid)}
-                  >
-                    <Gavel size={18} />
-                    {bidDisabledReason
-                      ? bidDisabledReason
-                      : `Bid ${formatLakhs(requiredNextBid)}`}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn btn-danger"
-                    style={{ padding: "0.95rem 1rem", fontSize: "1rem" }}
-                    disabled={passDisabled}
-                    onClick={onPassPlayer}
-                  >
-                    <SkipForward size={18} />
-                    {hasPassed ? "Passed" : "Pass"}
-                  </button>
+                  <Timer
+                    remaining={timerRemaining}
+                    duration={roomState.timer_duration}
+                    paused={isPaused}
+                    size={isNarrow ? 96 : 140}
+                  />
                 </div>
               </>
             ) : (
-              <div style={{ padding: "2.5rem 1rem", textAlign: "center" }} className="muted">
-                Drawing next player onto the auction block...
+              <div className="stage__waiting">
+                <Gavel size={32} color="var(--text-muted)" aria-hidden="true" />
+                <div className="stage__waiting-title">Next player coming up</div>
+                {lastResult && <div className="stage__last">Last: {lastResult.text}</div>}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Your Franchise Status Bar */}
-          {myParticipant && (
-            <div className="card">
+          {/* Bid / Pass */}
+          {myParticipant ? (
+            <div className="actions">
+              <div className="actions__row">
+                <Button
+                  variant="live"
+                  size="xl"
+                  block
+                  icon={Gavel}
+                  disabled={Boolean(bidDisabledReason)}
+                  aria-describedby="bid-reason"
+                  onClick={() => onPlaceBid(requiredNextBid)}
+                >
+                  {requiredNextBid != null ? `Bid ${formatLakhs(requiredNextBid)}` : "Bid"}
+                </Button>
+                <Button
+                  variant="danger"
+                  size="xl"
+                  block
+                  icon={SkipForward}
+                  disabled={passDisabled}
+                  onClick={onPassPlayer}
+                >
+                  {hasPassed ? "Passed" : "Pass"}
+                </Button>
+              </div>
               <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                  gap: "0.85rem",
-                }}
+                id="bid-reason"
+                className={`actions__reason ${
+                  reason && reason.tone !== "warn" ? "actions__reason--neutral" : ""
+                } ${reason?.tone === "good" ? "actions__reason--good" : ""}`}
               >
-                <div>
-                  <div className="muted" style={{ fontSize: "0.76rem", textTransform: "uppercase" }}>
-                    Your Franchise
-                  </div>
-                  <div style={{ fontWeight: 700, marginTop: "0.2rem" }}>{myParticipant.team_name}</div>
-                </div>
-                <div>
-                  <div className="muted" style={{ fontSize: "0.76rem", textTransform: "uppercase" }}>
-                    Remaining Purse
-                  </div>
-                  <div className="mono" style={{ fontWeight: 700, color: "var(--primary)", marginTop: "0.2rem" }}>
-                    {formatLakhs(myParticipant.remaining_purse)}
-                  </div>
-                </div>
-                <div>
-                  <div className="muted" style={{ fontSize: "0.76rem", textTransform: "uppercase" }}>
-                    Max Allowed Bid
-                  </div>
-                  <div className="mono" style={{ fontWeight: 700, color: "var(--accent)", marginTop: "0.2rem" }}>
-                    {formatLakhs(myParticipant.max_allowed_bid)}
-                  </div>
-                </div>
-                <div>
-                  <div className="muted" style={{ fontSize: "0.76rem", textTransform: "uppercase" }}>
-                    Squad / Overseas
-                  </div>
-                  <div className="mono" style={{ fontWeight: 700, marginTop: "0.2rem" }}>
-                    {myParticipant.players_bought_count}/{roomState.max_squad_size} (min{" "}
-                    {roomState.min_squad_size}) • OS {myParticipant.overseas_bought_count}/
-                    {roomState.max_overseas}
-                  </div>
-                </div>
+                {reason && (
+                  <>
+                    <reason.Icon size={16} aria-hidden="true" />
+                    <span>{bidDisabledReason}</span>
+                  </>
+                )}
+              </div>
+              <div className="actions__hint">
+                Keyboard: <kbd>B</kbd> bid · <kbd>P</kbd> pass
               </div>
             </div>
+          ) : (
+            <div className="spectating">
+              <Eye size={16} aria-hidden="true" />
+              You're watching this auction. Only teams in the room can bid.
+            </div>
           )}
+
+          {/* My franchise */}
+          {myParticipant && (
+            <section
+              className="mine"
+              aria-label="Your franchise"
+              style={{ "--team": teamColor(myParticipant.team_name) }}
+            >
+              <div className="mine__team">
+                <TeamChip teamName={myParticipant.team_name} username={myParticipant.username} />
+              </div>
+              <div>
+                <span className="eyebrow">Purse left</span>
+                <MoneyText lakhs={myParticipant.remaining_purse} className="mine__value" />
+              </div>
+              <div>
+                <span className="eyebrow">Max bid</span>
+                <MoneyText lakhs={myParticipant.max_allowed_bid} tone="plain" className="mine__value" />
+              </div>
+              <div>
+                <span className="eyebrow">Squad</span>
+                <span
+                  className={`mine__value ${
+                    myParticipant.players_bought_count >= roomState.max_squad_size ? "is-full" : ""
+                  }`}
+                >
+                  {myParticipant.players_bought_count}/{roomState.max_squad_size}{" "}
+                  <small>min {roomState.min_squad_size}</small>
+                </span>
+              </div>
+              <div>
+                <span className="eyebrow">Overseas</span>
+                <span
+                  className={`mine__value ${
+                    myParticipant.overseas_bought_count >= roomState.max_overseas ? "is-full" : ""
+                  }`}
+                >
+                  {myParticipant.overseas_bought_count}/{roomState.max_overseas}
+                </span>
+              </div>
+            </section>
+          )}
+
+          {/* Feed under the stage on phones and tablets */}
+          <section className="panel auction-feed-mobile" aria-label="Live feed">
+            <div className="panel__head">
+              <h2 className="panel__title">Live feed</h2>
+            </div>
+            <div className="panel__body">
+              <BidFeed bidLog={bidLog} />
+            </div>
+          </section>
         </div>
 
-        {/* Right Sidebar: Team Purses/Squads & Live Bid Log */}
-        <aside className="sidebar-stack">
-          <div className="card">
-            <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <Users size={18} color="var(--primary)" />
-              Franchise Purses & Squads
-            </h3>
-            <div style={{ display: "grid", gap: "0.6rem", marginTop: "0.75rem" }}>
-              {roomState.participants.map((p) => {
-                const isLeading = roomState.highest_bidder_participant_id === p.id;
-                const expanded = expandedTeamId === p.id;
-                return (
-                  <div key={p.id} className={`team-row ${isLeading ? "leading" : ""}`}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        cursor: "pointer",
-                        gap: "0.5rem",
-                      }}
-                      onClick={() => setExpandedTeamId(expanded ? null : p.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 700 }}>
-                        <span className={`status-dot ${p.is_connected ? "online" : "offline"}`} />
-                        <span>{p.team_name}</span>
-                        {p.user_id === roomState.host_user_id && (
-                          <Crown size={13} color="var(--primary)" />
-                        )}
-                        {p.is_passed && (
-                          <span
-                            style={{
-                              fontSize: "0.7rem",
-                              padding: "0.1rem 0.35rem",
-                              borderRadius: "4px",
-                              background: "rgba(239,68,68,0.18)",
-                              color: "#fca5a5",
-                            }}
-                          >
-                            PASS
-                          </span>
-                        )}
-                      </div>
-                      <span className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
-                        {formatLakhs(p.remaining_purse)}
-                      </span>
-                    </div>
-
-                    <div
-                      className="muted"
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: "0.8rem",
-                        marginTop: "0.3rem",
-                      }}
-                    >
-                      <span>
-                        Squad: {p.players_bought_count}/{roomState.max_squad_size} • OS:{" "}
-                        {p.overseas_bought_count}/{roomState.max_overseas}
-                      </span>
-                      <span>{expanded ? "Hide squad ▲" : "View squad ▼"}</span>
-                    </div>
-
-                    {expanded && (
-                      <div
-                        style={{
-                          marginTop: "0.6rem",
-                          paddingTop: "0.5rem",
-                          borderTop: "1px solid var(--border)",
-                          fontSize: "0.82rem",
-                          display: "grid",
-                          gap: "0.25rem",
-                        }}
-                      >
-                        {p.bought_players.length === 0 ? (
-                          <span className="muted">No players bought yet</span>
-                        ) : (
-                          p.bought_players.map((bp) => (
-                            <div
-                              key={bp.room_player_id}
-                              style={{ display: "flex", justifyContent: "space-between" }}
-                            >
-                              <span>
-                                {bp.name} ({bp.role})
-                              </span>
-                              <span className="mono">{formatLakhs(bp.sold_price)}</span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+        {/* Side panel on desktop */}
+        <aside className="auction-side">
+          <section className="panel" aria-label="Teams">
+            <div className="panel__head">
+              <h2 className="panel__title">Teams</h2>
+              <span className="muted tabular">{roomState.participants.length}</span>
             </div>
-          </div>
-
-          <div className="card">
-            <h3 className="card-title">Live Bid Log</h3>
-            <div className="bid-log" style={{ marginTop: "0.65rem" }}>
-              {bidLog.length === 0 ? (
-                <div className="muted">Auction events will appear here in real time.</div>
-              ) : (
-                bidLog.map((item) => (
-                  <div key={item.id} className="bid-log-item">
-                    <span className="muted mono" style={{ fontSize: "0.74rem", marginRight: "0.45rem" }}>
-                      {item.at}
-                    </span>
-                    <span>{item.text}</span>
-                  </div>
-                ))
-              )}
+            <div className="panel__body">
+              <TeamsList roomState={roomState} myParticipantId={myParticipant?.id} />
             </div>
-          </div>
+          </section>
+          <section className="panel" aria-label="Live feed">
+            <div className="panel__head">
+              <h2 className="panel__title">Live feed</h2>
+            </div>
+            <div className="panel__body">
+              <BidFeed bidLog={bidLog} />
+            </div>
+          </section>
         </aside>
       </div>
+
+      <Drawer open={teamsOpen} onClose={() => setTeamsOpen(false)} title="Teams">
+        <TeamsList roomState={roomState} myParticipantId={myParticipant?.id} />
+      </Drawer>
+
+      {/* Screen reader announcements */}
+      <div className="sr-only" aria-live="polite">
+        {player && roomState.current_bid !== null && roomState.highest_bidder_team_name
+          ? `Current bid ${formatLakhs(roomState.current_bid)} by ${roomState.highest_bidder_team_name}`
+          : player
+          ? `${player.name} on the block. Opening bid ${formatLakhs(player.effective_base_price)}`
+          : ""}
+      </div>
+      <div className="sr-only" aria-live="polite">
+        {timerNote}
+      </div>
+      <div className="sr-only" aria-live="assertive">
+        {announcement}
+      </div>
+
+      <SoldMoment moment={moment} />
+      <Toast message={errorMsg} onClose={clearError} />
     </div>
   );
 }
