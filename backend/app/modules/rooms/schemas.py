@@ -117,3 +117,21 @@ class RoomStateResponse(BaseModel):
     remaining_players_in_set: int
     total_pending_players: int
     set_progress: list[SetProgressOut]
+
+
+class RoomPlayerOut(BaseModel):
+    """One entry of a room's player pool, for the read-only Auction Stats panel."""
+
+    room_player_id: int
+    player_id: int
+    name: str
+    role: str
+    country: str
+    is_overseas: bool
+    set_order: int
+    set_name: str
+    effective_base_price: int
+    ovr: int | None = None
+    status: str  # PENDING, SOLD, UNSOLD
+    sold_price: int | None = None
+    sold_to_team_name: str | None = None
