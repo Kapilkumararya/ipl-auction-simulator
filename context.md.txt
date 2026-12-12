@@ -1,0 +1,73 @@
+# IPL Auction Simulator: project context
+
+Last updated: 12 Dec 2026. Repo: github.com/Shravan121005/ipl-auction-simulator (default branch `main`).
+Team: Shruti (owner, GitHub Shravan121005) and kapilkumararya (player data).
+
+## What it is
+A real-time multiplayer IPL-style auction game. Up to 10 friends each pick a franchise, join a room by a 6-character code, and bid live on real IPL 2027 players. Finished squads are saved under "My Teams". After the auction, the room owner can start Match Sim: every team picks a playing XI in batting order and the highest team overall wins.
+
+## Stack and architecture
+- Backend: FastAPI modular monolith (auth, players, rooms, auction, teams). Async SQLAlchemy with PostgreSQL (SQLite works for local tests) and Alembic.
+- Run it with a single worker (`--workers 1`): all live rooms sit in one in-memory `AuctionManager` (backend/app/modules/auction/manager.py). The server is authoritative for the timer.
+- Frontend: React 18 + Vite, plain JSX, plain CSS in frontend/src/styles.css, lucide-react icons. No router: App.jsx switches views.
+- WebSocket: /ws/rooms/{code}?token=... handled by the frontend hook frontend/src/hooks/useAuctionSocket.js.
+  - Server events: ROOM_SNAPSHOT, SET_STARTED, NEW_PLAYER, BID_ACCEPTED, TIMER_TICK, PLAYER_PASSED, PLAYER_SOLD, PLAYER_UNSOLD, AUCTION_PAUSED/RESUMED, HOST_TRANSFERRED, PARTICIPANT_STATUS, AUCTION_COMPLETED, ERROR.
+  - Client events: START_AUCTION, PLACE_BID (expected_amount), PASS_PLAYER, PAUSE_RESUME.
+- REST: Match Sim: GET /api/rooms/{code}/match-sim, POST .../match-sim/start (host, room COMPLETED), PUT .../match-sim/lineup (room_player_ids in batting order). Tables match_sims and match_sim_lineups (alembic 0003). The frontend polls GET every 3s while picking; no socket changes.
+- REST: /api/auth/*, POST /api/rooms, POST /api/rooms/{code}/join, GET /api/rooms/{code}/state, PATCH /api/rooms/{code}/rules (host, waiting room only), GET /api/rooms/{code}/players (read-only player pool for Auction Stats), /api/users/me/teams, /api/teams/{id}.
+- Player data: backend/data/IPL_2027_Game_Ready_Final.csv (466 players) and auction_sets_with_codes.xlsx (62 sets). Players have role (WK/BAT/AR/BOWL), country, overseas flag, base price, ovr, batting_position and sim_stats (bat/bowl).
+- Money is always integer Lakhs (200 = ₹2 Cr, 20 = ₹20 L). It is always displayed through formatLakhs().
+
+## How to run (local)
+1. `docker compose up -d` (PostgreSQL 16)
+2. In backend/: create a venv, `pip install -r requirements.txt`, `alembic upgrade head` (run it again after pulling, PR 8 adds tables), load the catalog with the csv_loader, then `uvicorn app.main:app --workers 1 --host 0.0.0.0 --port 8000`
+3. In frontend/: `npm install`, then `npm run dev`, then open http://localhost:5173
+4. Tests: in backend/ run `python -m pytest` (33 tests as of PR 8).
+IMPORTANT: uvicorn does not auto-reload. After pulling main, stop the backend and start it again, or new endpoints and fixes won't be live. This caused the "Couldn't load the player list" and "Cannot join room in IN_PROGRESS state" reports.
+
+## Game rules (backend core/config.py, frontend utils/roomRules.js)
+- Teams: only the 10 franchise codes CSK, MI, GT, RCB, SRH, KKR, DC, PBKS, LSG, RR. One per player, 2–10 teams per room. No logos, just codes and colours (utils/teams.js).
+- Purse 50–200 Cr in 0.5 Cr steps (default 120 Cr). Min squad 11–18 (default 18). Max squad between min and 25. Overseas 4–8. Bid timer 10–60s (default 20).
+- The host can edit rules in the waiting room until the auction starts.
+- The room's bid timer applies to every set; catalog sets no longer override it. The timer resets after every bid.
+- A player goes on the block at random from the current set; sets run in order.
+- A lot ends straight away when no other team can bid, i.e. everyone else has passed, can't afford it, or is full.
+- A team offline for 5s (OFFLINE_GRACE_SECONDS) is skipped when deciding a lot, but isn't marked as passed, so it can bid again when back.
+- If only one team is online, the auction pauses automatically ("Only one team is online…"). It resumes on its own when a second team reconnects, and the host can't force a resume alone.
+- The auction ends as soon as no team can buy any remaining player (squads full, or purse/overseas slots used up). Everyone left is marked unsold in one go and squads are saved.
+- After a SOLD/UNSOLD the result is sent at once and the next player follows 2s later (RESULT_PAUSE_SECONDS), so the result animation shows on time and late clicks can't hit the next player.
+- Bid/Pass: each press counts once per player and amount; presses in the first 0.4s of a new player are ignored.
+- Player bat/bowl stats are hidden during the auction.
+- If the host disconnects for 30s, host passes to the next connected team and the auction pauses.
+- Rejoin: a team that leaves can come back any time. The lobby shows a "Rejoin as XXX" banner, and typing the room code also offers Rejoin. Rejoin goes straight into the room; the socket accepts any team already in the room.
+
+## Match Sim rules (backend app/modules/matchsim/scoring.py, mirrored in frontend utils/matchSim.js)
+- Each team picks 11 of its bought players (all of them if it bought fewer; the empty slots score 0) and orders them 1–11.
+- BAT and WK: No. 1–3 use bat_pp, No. 4–5 bat_mid, No. 6–11 bat_death. AR and BOWL use ovr. Stats come from IPL_2027_Game_Ready_Final.csv (stored in players.sim_stats).
+- Team overall = sum of the 11 slot ratings / 11. Results appear automatically once every team with players has locked in; equal scores share the rank. Lineups can be changed until then.
+
+## Design (frontend)
+- Look: "Matchday poster". Charcoal #111214, chalk-white bid button with an offset shadow in the leader's colour, gold #ffd23f for money, Anton display font + Inter, square corners, team-colour fills with a stripe texture.
+- SOLD = a paddle raised in the buyer's colour with a SOLD stamp. UNSOLD = a sad-face emoji with a red stamp. Shows for about 2.2s.
+- Auction room: Stats drawer with Upcoming players by set, Sold, Unsold and Leaderboard tabs, plus a Teams panel. Squads are sorted WK, batters, all-rounders, bowlers. B/P keyboard shortcuts.
+- Accessibility: WCAG AA contrast, focus rings, aria-live announcements, prefers-reduced-motion respected.
+- Browser demo with mock data (no install needed): https://claude.ai/artifact/KcjUjwrbGc2q6bMyaiByVK
+
+## Owner's standing rules for changes
+- Keep the socket event handling/message types, the roomState shape, api/client.js endpoints and token/session keys, and the bid-eligibility logic (bidDisabledReason, passDisabled) unchanged unless asked.
+- No new libraries (Tailwind, Framer Motion, UI kits) without approval. No official IPL/BCCI/franchise logos or real player photos.
+- Ask before adding new data or backend changes; propose big changes before building. No "AI slop" visuals.
+- Finished work goes to main via PR.
+
+## History
+- PR 1–2: full frontend redesign (poster look). PR 3: room rules and limits.
+- PR 4: timer fix, SOLD/UNSOLD fix, Auction Stats + players endpoint, smoother animations.
+- PR 5: offline teams no longer block lots, rejoin, all upcoming sets shown.
+- PR 6: rejoin without join call, stats fallback, squads sorted by role, auto-pause when only one team is online, this file.
+- PR 8: Match Sim (playing XI, batting order, team overall, winner reveal).
+- Deploying frontend and backend separately: set VITE_API_BASE_URL and VITE_WS_BASE_URL at frontend build time, and add the frontend origin to CORS_ORIGINS in the backend config.
+- PR 7: auction ends cleanly once squads are full (it used to freeze while it auto-unsold hundreds of players one by one).
+- PR 9: result shown instantly + 2s gap before next player, repeat Bid/Pass presses ignored, stats hidden while bidding.
+
+## Not done yet / ideas
+- Connection dot in the navbar. Optional sounds (muted by default). A ball-by-ball match simulation could build on the Match Sim lineups.

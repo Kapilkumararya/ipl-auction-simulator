@@ -9,6 +9,9 @@ import { MyTeamsPage } from "./pages/MyTeamsPage";
 import { WaitingRoom } from "./pages/WaitingRoom";
 
 const ROOM_STORAGE_KEY = "ipl_auction_active_room";
+// Remembered after you leave, so the lobby can offer "Rejoin". New key; the
+// existing token/session keys are unchanged.
+const LAST_ROOM_KEY = "ipl_auction_last_room";
 
 function RoomContainer({
   roomCode,
@@ -31,18 +34,25 @@ function RoomContainer({
 
   if (!roomState) {
     return (
-      <div className="card" style={{ maxWidth: "560px", margin: "2rem auto", textAlign: "center" }}>
+      <div className="room-loading">
         {errorMsg ? (
           <>
-            <div className="error-banner" style={{ marginBottom: "1rem" }}>
+            <h1 className="page-title">Couldn't open room {roomCode}</h1>
+            <p className="field__error" role="alert">
               {errorMsg}
-            </div>
-            <button type="button" className="btn btn-secondary" onClick={onLeaveRoom}>
-              Return to Lobby
+            </p>
+            <button type="button" className="ui-btn ui-btn--live ui-btn--lg" onClick={onLeaveRoom}>
+              Back to lobby
             </button>
           </>
         ) : (
-          <p className="muted">Connecting to room {roomCode}...</p>
+          <>
+            <div className="skeleton room-loading__strip" />
+            <div className="skeleton room-loading__stage" />
+            <p className="muted" role="status">
+              Connecting to room {roomCode}...
+            </p>
+          </>
         )}
       </div>
     );
@@ -112,6 +122,7 @@ export function App() {
   function handleEnterRoom(code) {
     const upper = code.toUpperCase();
     sessionStorage.setItem(ROOM_STORAGE_KEY, upper);
+    localStorage.setItem(LAST_ROOM_KEY, upper);
     setActiveRoomCode(upper);
     setActiveView("room");
   }
@@ -120,6 +131,16 @@ export function App() {
     sessionStorage.removeItem(ROOM_STORAGE_KEY);
     setActiveRoomCode(null);
     setActiveView("lobby");
+  }
+
+  // Match Sim lives inside a finished room: open the room and scroll to it.
+  function handleNavigate(view) {
+    if (view === "matchsim") {
+      setActiveView("room");
+      setTimeout(() => document.getElementById("match-sim")?.scrollIntoView({ block: "start" }), 300);
+      return;
+    }
+    setActiveView(view);
   }
 
   function handleLogout() {
@@ -135,9 +156,9 @@ export function App() {
       <div className="app-shell">
         <Navbar user={null} />
         <main className="main-container">
-          <div className="card muted" style={{ maxWidth: "420px", margin: "3rem auto", textAlign: "center" }}>
-            Loading session...
-          </div>
+          <p className="muted boot" role="status">
+            Loading your session...
+          </p>
         </main>
       </div>
     );
@@ -149,7 +170,7 @@ export function App() {
         user={user}
         activeView={activeView}
         activeRoomCode={activeRoomCode}
-        onNavigate={setActiveView}
+        onNavigate={handleNavigate}
         onLogout={handleLogout}
       />
 
@@ -166,7 +187,11 @@ export function App() {
         ) : activeView === "teams" ? (
           <MyTeamsPage onGoLobby={() => setActiveView("lobby")} />
         ) : (
-          <LobbyPage onEnterRoom={handleEnterRoom} />
+          <LobbyPage
+            currentUser={user}
+            lastRoomCode={localStorage.getItem(LAST_ROOM_KEY)}
+            onEnterRoom={handleEnterRoom}
+          />
         )}
       </main>
     </div>

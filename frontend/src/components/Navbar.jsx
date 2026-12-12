@@ -1,73 +1,58 @@
 import { Gavel, LogOut, Shield, Trophy, Users } from "lucide-react";
 
-export function Navbar({
-  user,
-  activeView,
-  activeRoomCode,
-  onNavigate,
-  onLogout,
-}) {
+export function Navbar({ user, activeView, activeRoomCode, onNavigate, onLogout }) {
+  const tab = (view, Icon, label, extra = null) => (
+    <button
+      type="button"
+      className={`nav-tab ${activeView === view ? "is-active" : ""}`}
+      aria-current={activeView === view ? "page" : undefined}
+      onClick={() => onNavigate(view)}
+    >
+      <Icon size={16} aria-hidden="true" />
+      <span className="nav-tab__label">{label}</span>
+      {extra}
+    </button>
+  );
+
   return (
-    <header className="navbar">
-      <div className="brand">
-        <div className="brand-icon">
+    <header className="nav">
+      <div className="nav__brand">
+        <span className="nav__mark" aria-hidden="true">
           <Gavel size={18} />
-        </div>
-        <span>IPL Auction Simulator</span>
+        </span>
+        <span className="nav__name">
+          IPL Auction <span>Simulator</span>
+        </span>
       </div>
 
       {user && (
-        <nav className="nav-links" aria-label="Main navigation">
+        <nav className="nav__tabs" aria-label="Main navigation">
+          {tab("lobby", Users, "Lobby")}
+          {activeRoomCode &&
+            tab("room", Gavel, "Room", <span className="nav-tab__code">{activeRoomCode}</span>)}
+          {tab("teams", Trophy, "My Teams")}
           <button
             type="button"
-            className={`nav-btn ${activeView === "lobby" ? "active" : ""}`}
-            onClick={() => onNavigate("lobby")}
+            className="nav-tab"
+            disabled={!activeRoomCode}
+            title={activeRoomCode ? "Match Sim opens in your room once the auction ends" : "Open a finished auction room to play Match Sim"}
+            onClick={() => onNavigate("matchsim")}
           >
-            <Users size={16} />
-            Lobby
-          </button>
-
-          {activeRoomCode && (
-            <button
-              type="button"
-              className={`nav-btn ${activeView === "room" ? "active" : ""}`}
-              onClick={() => onNavigate("room")}
-            >
-              <Gavel size={16} />
-              Room <span className="mono">{activeRoomCode}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className={`nav-btn ${activeView === "teams" ? "active" : ""}`}
-            onClick={() => onNavigate("teams")}
-          >
-            <Trophy size={16} />
-            My Teams
-          </button>
-
-          <button
-            type="button"
-            className="nav-btn"
-            disabled
-            title="Match Simulator will arrive in v2 using your saved squads"
-          >
-            <Shield size={16} />
-            Match Simulator
-            <span className="coming-soon-pill">Coming Soon</span>
+            <Shield size={16} aria-hidden="true" />
+            <span className="nav-tab__label">Match Sim</span>
           </button>
         </nav>
       )}
 
       {user && (
-        <div className="nav-user">
-          <span className="muted" style={{ fontSize: "0.88rem" }}>
-            Signed in as <strong style={{ color: "var(--text)" }}>{user.username}</strong>
+        <div className="nav__user">
+          <span className="nav__avatar" aria-hidden="true">
+            {user.username?.slice(0, 1).toUpperCase()}
           </span>
-          <button type="button" className="btn btn-secondary" onClick={onLogout}>
-            <LogOut size={15} />
-            Logout
+          <span className="nav__username">{user.username}</span>
+          <button type="button" className="nav__logout" onClick={onLogout} aria-label="Log out">
+            <LogOut size={16} aria-hidden="true" />
+            <span className="nav-tab__label">Log out</span>
           </button>
         </div>
       )}

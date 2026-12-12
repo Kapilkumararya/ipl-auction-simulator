@@ -8,6 +8,7 @@ from app.core.database import async_session_factory
 from app.modules.auction.manager import AuctionManager
 from app.modules.auction.router import router as auction_router
 from app.modules.auth.router import router as auth_router
+from app.modules.matchsim.router import router as matchsim_router
 from app.modules.rooms.router import router as rooms_router
 from app.modules.teams.router import router as teams_router
 
@@ -16,6 +17,8 @@ def create_app(
     session_factory=async_session_factory,
     tick_interval_seconds: float = 1.0,
     host_grace_seconds: float | None = None,
+    offline_grace_seconds: float | None = None,
+    result_pause_seconds: float | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI modular monolith application."""
 
@@ -25,6 +28,8 @@ def create_app(
             session_factory=session_factory,
             tick_interval_seconds=tick_interval_seconds,
             host_grace_seconds=host_grace_seconds,
+            offline_grace_seconds=offline_grace_seconds,
+            result_pause_seconds=result_pause_seconds,
         )
         try:
             yield
@@ -49,6 +54,7 @@ def create_app(
     application.include_router(auth_router)
     application.include_router(rooms_router)
     application.include_router(teams_router)
+    application.include_router(matchsim_router)
     application.include_router(auction_router)
 
     @application.get("/api/health", tags=["health"])

@@ -1,15 +1,92 @@
-import { useState } from "react";
-import { PlusCircle, LogIn } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LogIn, PlusCircle, RotateCcw } from "lucide-react";
 import { roomsApi } from "../api/client";
-import { formatLakhs } from "../utils/currency";
+import { RulesFields } from "../components/RulesFields";
+import { Button, TeamPicker } from "../components/ui";
+import { LIMITS, defaultRulesForm, validateRules } from "../utils/roomRules";
+import { teamCode } from "../utils/teams";
 
-export function LobbyPage({ onEnterRoom }) {
+/**
+ * Peek at a room as soon as a full code is typed, so the Join picker can grey
+ * out franchises that are taken. Uses the existing GET /state call only.
+ */
+function useRoomPeek(code, userId) {
+  const [peek, setPeek] = useState({ status: "idle", taken: [], message: null });
+
+  useEffect(() => {
+    if (code.length !== 6) {
+      setPeek({ status: "idle", taken: [], message: null });
+      return undefined;
+    }
+    let cancelled = false;
+    setPeek((p) => ({ ...p, status: "loading", message: null }));
+    const t = setTimeout(async () => {
+      try {
+        const room = await roomsApi.getState(code);
+        if (cancelled) return;
+        const mine = room.participants.find((p) => p.user_id === userId);
+        const taken = room.participants.filter((p) => p !== mine).map((p) => teamCode(p.team_name));
+        let message = null;
+        let status = "ok";
+        if (mine && room.status === "COMPLETED") {
+          status = "closed";
+          message = "This auction has finished. Your squad is in My Teams.";
+        } else if (mine) {
+          status = "mine";
+          message = `You're ${teamCode(mine.team_name)} in this room. Rejoin to carry on.`;
+          setPeek({ status, taken, message, myTeam: teamCode(mine.team_name) });
+          return;
+        } else if (room.status !== "LOBBY") {
+          status = "closed";
+          message = "This auction has already started, so nobody new can join.";
+        } else if (room.participants.length >= LIMITS.teams.max) {
+          status = "closed";
+          message = `This room is full (${LIMITS.teams.max} teams).`;
+        }
+        setPeek({ status, taken, message });
+      } catch (err) {
+        if (cancelled) return;
+        setPeek({
+          status: "error",
+          taken: [],
+          message: err.status === 404 ? "No room with that code. Check it with your host." : null,
+        });
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [code, userId]);
+
+  return peek;
+}
+
+/** The last room you were in, if you're still part of a running auction there. */
+function useRejoinable(code, userId) {
+  const [room, setRoom] = useState(null);
+  useEffect(() => {
+    if (!code || userId == null) return undefined;
+    let cancelled = false;
+    roomsApi
+      .getState(code)
+      .then((r) => {
+        const mine = r.participants.find((p) => p.user_id === userId);
+        if (!cancelled && mine && r.status !== "COMPLETED") {
+          setRoom({ code: r.code, team: teamCode(mine.team_name), status: r.status });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [code, userId]);
+  return room;
+}
+
+export function LobbyPage({ onEnterRoom, currentUser, lastRoomCode }) {
   const [hostTeamName, setHostTeamName] = useState("");
-  const [startingPurse, setStartingPurse] = useState(10000);
-  const [minSquadSize, setMinSquadSize] = useState(15);
-  const [maxSquadSize, setMaxSquadSize] = useState(25);
-  const [maxOverseas, setMaxOverseas] = useState(8);
-  const [defaultBidTimer, setDefaultBidTimer] = useState(20);
+  const [rules, setRules] = useState(defaultRulesForm);
   const [createError, setCreateError] = useState(null);
   const [creating, setCreating] = useState(false);
 
@@ -17,20 +94,39 @@ export function LobbyPage({ onEnterRoom }) {
   const [joinTeamName, setJoinTeamName] = useState("");
   const [joinError, setJoinError] = useState(null);
   const [joining, setJoining] = useState(false);
+  const peek = useRoomPeek(joinCode, currentUser?.id);
+  const rejoinable = useRejoinable(lastRoomCode, currentUser?.id);
+  const [rejoining, setRejoining] = useState(false);
+  const [rejoinError, setRejoinError] = useState(null);
+
+  // You're already a team in this room (we checked with GET /state), so no
+  // join call is needed: the live socket accepts any team in the room.
+  function rejoin(code) {
+    setRejoinError(null);
+    setRejoining(true);
+    onEnterRoom(code);
+  }
+  const { errors: ruleErrors, payload: rulesPayload } = validateRules(rules);
+
+  // If the franchise you picked gets taken while you're on the form, clear it.
+  useEffect(() => {
+    if (joinTeamName && peek.taken.includes(joinTeamName)) setJoinTeamName("");
+  }, [peek.taken, joinTeamName]);
 
   async function handleCreateRoom(e) {
     e.preventDefault();
     setCreateError(null);
+    if (!hostTeamName) {
+      setCreateError("Pick a franchise to host as.");
+      return;
+    }
+    if (!rulesPayload) {
+      setCreateError("Fix the highlighted room rules first.");
+      return;
+    }
     setCreating(true);
     try {
-      const room = await roomsApi.create({
-        team_name: hostTeamName,
-        starting_purse: Number(startingPurse),
-        min_squad_size: Number(minSquadSize),
-        max_squad_size: Number(maxSquadSize),
-        max_overseas: Number(maxOverseas),
-        default_bid_timer: Number(defaultBidTimer),
-      });
+      const room = await roomsApi.create({ team_name: hostTeamName, ...rulesPayload });
       onEnterRoom(room.code);
     } catch (err) {
       setCreateError(err.message);
@@ -42,174 +138,161 @@ export function LobbyPage({ onEnterRoom }) {
   async function handleJoinRoom(e) {
     e.preventDefault();
     setJoinError(null);
+    if (peek.status === "closed" && peek.message) {
+      setJoinError(peek.message);
+      return;
+    }
+    if (peek.status === "mine") {
+      rejoin(joinCode);
+      return;
+    }
+    if (!joinTeamName) {
+      setJoinError("Pick a franchise to join as.");
+      return;
+    }
     setJoining(true);
     try {
       const room = await roomsApi.join(joinCode, { team_name: joinTeamName });
       onEnterRoom(room.code);
     } catch (err) {
-      setJoinError(err.message);
+      setJoinError(
+        /already taken/i.test(err.message)
+          ? `${joinTeamName} is already taken in this room. Pick another franchise.`
+          : err.message
+      );
     } finally {
       setJoining(false);
     }
   }
 
   return (
-    <div className="lobby-grid">
-      <section className="card">
-        <h2 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <PlusCircle size={20} color="var(--primary)" />
-          Create Auction Room
-        </h2>
-        <p className="muted" style={{ marginTop: 0, marginBottom: "1.1rem", fontSize: "0.9rem" }}>
-          Configure franchise purse, squad rules, and bid timer, then share the 6-character code.
-        </p>
+    <div className="lobby">
+      <header className="lobby__hero">
+        <h1 className="lobby__title">
+          Auction <span>Lobby</span>
+        </h1>
+        <p className="muted">{`Host a room and share its code, or join a friend's room. Each room has up to ${LIMITS.teams.max} franchises, one per player.`}</p>
+      </header>
 
-        {createError && (
-          <div className="error-banner" style={{ marginBottom: "1rem" }}>
-            {createError}
+      {rejoinable && (
+        <section className="rejoin" aria-label="Rejoin your room">
+          <div className="rejoin__text">
+            <span className="eyebrow">You left a live room</span>
+            <strong>
+              Room {rejoinable.code} · {rejoinable.team}
+              {rejoinable.status === "LOBBY" ? " · waiting to start" : rejoinable.status === "PAUSED" ? " · paused" : " · auction on"}
+            </strong>
+            {rejoinError && <span className="field__error" role="alert">{rejoinError}</span>}
           </div>
-        )}
+          <Button
+            variant="live"
+            size="lg"
+            icon={RotateCcw}
+            loading={rejoining}
+            onClick={() => rejoin(rejoinable.code)}
+          >
+            Rejoin as {rejoinable.team}
+          </Button>
+        </section>
+      )}
 
-        <form className="form-grid" onSubmit={handleCreateRoom}>
-          <div className="field">
-            <label htmlFor="host-team">Your Franchise Name</label>
-            <input
-              id="host-team"
-              type="text"
-              required
-              minLength={2}
-              value={hostTeamName}
-              onChange={(e) => setHostTeamName(e.target.value)}
-              placeholder="e.g. Royal Challengers"
-            />
+      <div className="lobby__grid">
+        <section className="panel-card" aria-labelledby="create-title">
+          <div className="panel-card__head">
+            <PlusCircle size={22} aria-hidden="true" />
+            <h2 id="create-title" className="panel-card__title">
+              Host a room
+            </h2>
           </div>
 
-          <div className="form-row-2">
-            <div className="field">
-              <label htmlFor="purse">
-                Starting Purse (Lakhs) — <strong style={{ color: "var(--primary)" }}>{formatLakhs(startingPurse)}</strong>
-              </label>
-              <input
-                id="purse"
-                type="number"
-                min={100}
-                step={50}
-                required
-                value={startingPurse}
-                onChange={(e) => setStartingPurse(e.target.value)}
+          <form className="form" onSubmit={handleCreateRoom} noValidate>
+            <TeamPicker value={hostTeamName} onChange={setHostTeamName} label="Host as" />
+
+            <fieldset className="rules">
+              <legend className="picker__legend">Room rules</legend>
+              <RulesFields
+                form={rules}
+                onChange={setRules}
+                errors={ruleErrors}
+                showErrors
               />
+              <p className="field__help rules__note">
+                Only you, the host, can change these. You can still edit them in the waiting room until the
+                auction starts.
+              </p>
+            </fieldset>
+
+            {createError && (
+              <p className="field__error" role="alert">
+                {createError}
+              </p>
+            )}
+
+            <Button type="submit" variant="live" size="lg" block loading={creating} icon={PlusCircle}>
+              Create room
+            </Button>
+          </form>
+        </section>
+
+        <section className="panel-card" aria-labelledby="join-title">
+          <div className="panel-card__head">
+            <LogIn size={22} aria-hidden="true" />
+            <h2 id="join-title" className="panel-card__title">
+              Join a room
+            </h2>
+          </div>
+
+          <form className="form" onSubmit={handleJoinRoom}>
+            <div className="field">
+              <label htmlFor="join-code">Room code</label>
+              <input
+                id="join-code"
+                className="code-input"
+                type="text"
+                required
+                minLength={6}
+                maxLength={6}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                placeholder="AB12CD"
+              />
+              <span className="field__help" aria-live="polite">
+                {peek.message ||
+                  (peek.status === "loading"
+                    ? "Checking room…"
+                    : peek.status === "ok"
+                      ? `Room found · ${peek.taken.length} of ${LIMITS.teams.max} franchises taken`
+                      : "6 letters or numbers, from your host")}
+              </span>
             </div>
 
-            <div className="field">
-              <label htmlFor="timer">Default Bid Timer (seconds)</label>
-              <input
-                id="timer"
-                type="number"
-                min={3}
-                max={120}
-                required
-                value={defaultBidTimer}
-                onChange={(e) => setDefaultBidTimer(e.target.value)}
-              />
-            </div>
-          </div>
+            {peek.status !== "mine" && (
+              <TeamPicker value={joinTeamName} onChange={setJoinTeamName} label="Join as" taken={peek.taken} />
+            )}
 
-          <div className="form-row-2">
-            <div className="field">
-              <label htmlFor="min-squad">Min Squad Size</label>
-              <input
-                id="min-squad"
-                type="number"
-                min={1}
-                max={30}
-                required
-                value={minSquadSize}
-                onChange={(e) => setMinSquadSize(e.target.value)}
-              />
-            </div>
+            {(joinError || (peek.status === "mine" && rejoinError)) && (
+              <p className="field__error" role="alert">
+                {joinError || rejoinError}
+              </p>
+            )}
 
-            <div className="field">
-              <label htmlFor="max-squad">Max Squad Size</label>
-              <input
-                id="max-squad"
-                type="number"
-                min={1}
-                max={35}
-                required
-                value={maxSquadSize}
-                onChange={(e) => setMaxSquadSize(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="max-os">Max Overseas Players</label>
-            <input
-              id="max-os"
-              type="number"
-              min={0}
-              max={25}
-              required
-              value={maxOverseas}
-              onChange={(e) => setMaxOverseas(e.target.value)}
-            />
-          </div>
-
-          <button type="submit" className="btn btn-primary" disabled={creating}>
-            {creating ? "Creating Room..." : "Create Room & Open Lobby"}
-          </button>
-        </form>
-      </section>
-
-      <section className="card">
-        <h2 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <LogIn size={20} color="var(--accent)" />
-          Join Existing Room
-        </h2>
-        <p className="muted" style={{ marginTop: 0, marginBottom: "1.1rem", fontSize: "0.9rem" }}>
-          Enter the 6-character code from your host and pick a unique team name.
-        </p>
-
-        {joinError && (
-          <div className="error-banner" style={{ marginBottom: "1rem" }}>
-            {joinError}
-          </div>
-        )}
-
-        <form className="form-grid" onSubmit={handleJoinRoom}>
-          <div className="field">
-            <label htmlFor="join-code">6-Character Room Code</label>
-            <input
-              id="join-code"
-              type="text"
-              required
-              maxLength={6}
-              className="mono"
-              style={{ textTransform: "uppercase", letterSpacing: "0.18em", fontWeight: 700 }}
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="AB12CD"
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="join-team">Your Franchise Name</label>
-            <input
-              id="join-team"
-              type="text"
-              required
-              minLength={2}
-              value={joinTeamName}
-              onChange={(e) => setJoinTeamName(e.target.value)}
-              placeholder="e.g. Super Kings"
-            />
-          </div>
-
-          <button type="submit" className="btn btn-secondary" disabled={joining}>
-            {joining ? "Joining..." : "Join Auction Room"}
-          </button>
-        </form>
-      </section>
+            <Button
+              type="submit"
+              variant="gold"
+              size="lg"
+              block
+              loading={joining || rejoining}
+              icon={peek.status === "mine" ? RotateCcw : LogIn}
+              disabled={peek.status === "closed"}
+            >
+              {peek.status === "mine" ? `Rejoin as ${peek.myTeam}` : "Join room"}
+            </Button>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }
