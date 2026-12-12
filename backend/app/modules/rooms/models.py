@@ -4,6 +4,8 @@ from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.modules.auth.models import User  # noqa: F401
+from app.modules.players.models import Player  # noqa: F401
 
 
 class Room(Base):

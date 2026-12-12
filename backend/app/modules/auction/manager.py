@@ -69,6 +69,8 @@ class ActivePlayerRuntime:
     set_order: int
     set_name: str
     effective_base_price: int
+    ovr: int | None = None
+    batting_position: str | None = None
     sim_stats: dict[str, Any] | None = None
 
     def to_block_snapshot(self) -> BlockPlayerSnapshot:
@@ -91,6 +93,8 @@ class ActivePlayerRuntime:
             "set_order": self.set_order,
             "set_name": self.set_name,
             "effective_base_price": self.effective_base_price,
+            "ovr": self.ovr,
+            "batting_position": self.batting_position,
             "sim_stats": self.sim_stats,
         }
 
@@ -967,6 +971,8 @@ class AuctionManager:
                 set_order=chosen.set_order,
                 set_name=chosen.set_name,
                 effective_base_price=chosen.effective_base_price,
+                ovr=chosen.player.ovr,
+                batting_position=chosen.player.batting_position,
                 sim_stats=chosen.player.sim_stats,
             )
             state.current_bid = None

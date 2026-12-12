@@ -279,6 +279,8 @@ export function useAuctionSocket(roomCode) {
       }
     }
 
+    let connectTimer = null;
+
     function connect() {
       const token = getStoredToken();
       if (!token || closedByUserRef.current) return;
@@ -288,6 +290,10 @@ export function useAuctionSocket(roomCode) {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (closedByUserRef.current || ws._abortedByClient) {
+          ws.close(1000, "Client closed");
+          return;
+        }
         const wasReconnect = attemptRef.current > 0;
         attemptRef.current = 0;
         setConnectionStatus("connected");
@@ -298,6 +304,7 @@ export function useAuctionSocket(roomCode) {
       };
 
       ws.onmessage = (event) => {
+        if (ws._abortedByClient) return;
         try {
           const parsed = JSON.parse(event.data);
           handleServerEvent(parsed);
@@ -306,10 +313,18 @@ export function useAuctionSocket(roomCode) {
         }
       };
 
+      ws.onerror = () => {
+        // onclose handles reconnect cleanly
+      };
+
       ws.onclose = () => {
-        wsRef.current = null;
-        if (closedByUserRef.current) {
-          setConnectionStatus("disconnected");
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+        }
+        if (closedByUserRef.current || ws._abortedByClient) {
+          if (closedByUserRef.current) {
+            setConnectionStatus("disconnected");
+          }
           return;
         }
         attemptRef.current += 1;
@@ -320,15 +335,23 @@ export function useAuctionSocket(roomCode) {
     }
 
     fetchSnapshotFallback();
-    connect();
+    // Small delay avoids React 18 StrictMode double-mount aborting a WebSocket mid-handshake
+    connectTimer = setTimeout(connect, 50);
 
     return () => {
       closedByUserRef.current = true;
+      if (connectTimer) {
+        clearTimeout(connectTimer);
+      }
       if (reconnectTimerRef.current) {
         clearTimeout(reconnectTimerRef.current);
       }
       if (wsRef.current) {
-        wsRef.current.close();
+        const ws = wsRef.current;
+        ws._abortedByClient = true;
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.close(1000, "Component unmounted");
+        }
         wsRef.current = null;
       }
     };
