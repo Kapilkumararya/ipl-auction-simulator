@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory
+from app.modules.matchsim.models import MatchSim, MatchSimLineup
 from app.modules.players.models import AuctionSet, Player
 from app.modules.players.schemas import PlayerRowSchema, SetRowSchema
 from app.modules.rooms.models import Room, RoomParticipant, RoomPlayer
@@ -144,6 +145,8 @@ async def load_catalog_from_csv(
 
     if override:
         # Clear dependent mock room/team snapshots while keeping registered users intact
+        await session.execute(delete(MatchSimLineup))
+        await session.execute(delete(MatchSim))
         await session.execute(delete(TeamPlayer))
         await session.execute(delete(Team))
         await session.execute(delete(RoomPlayer))

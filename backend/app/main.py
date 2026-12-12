@@ -8,6 +8,7 @@ from app.core.database import async_session_factory
 from app.modules.auction.manager import AuctionManager
 from app.modules.auction.router import router as auction_router
 from app.modules.auth.router import router as auth_router
+from app.modules.matchsim.router import router as matchsim_router
 from app.modules.rooms.router import router as rooms_router
 from app.modules.teams.router import router as teams_router
 
@@ -51,6 +52,7 @@ def create_app(
     application.include_router(auth_router)
     application.include_router(rooms_router)
     application.include_router(teams_router)
+    application.include_router(matchsim_router)
     application.include_router(auction_router)
 
     @application.get("/api/health", tags=["health"])
