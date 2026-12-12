@@ -1,13 +1,47 @@
 import { useState } from "react";
-import { ArrowLeft, Check, Copy, Crown, Play, WifiOff } from "lucide-react";
-import { Button, StatusBanner } from "../components/ui";
+import { ArrowLeft, Check, Copy, Crown, Play, SlidersHorizontal, WifiOff } from "lucide-react";
+import { updateRoomRules } from "../api/roomRules";
+import { RulesFields } from "../components/RulesFields";
+import { Button, Modal, StatusBanner } from "../components/ui";
 import { formatLakhs } from "../utils/currency";
+import { LIMITS, rulesFormFromRoom, validateRules } from "../utils/roomRules";
 import { TEAMS, findTeam, teamCode, teamColor } from "../utils/teams";
 
 export function WaitingRoom({ roomState, currentUser, connectionStatus, onStartAuction, onLeaveRoom }) {
   const [copied, setCopied] = useState(false);
   const isHost = roomState.host_user_id === currentUser.id;
   const connected = connectionStatus === "connected";
+  const [editing, setEditing] = useState(false);
+  const [rulesForm, setRulesForm] = useState(null);
+  const [savingRules, setSavingRules] = useState(false);
+  const [rulesError, setRulesError] = useState(null);
+  const { errors: ruleErrors, payload: rulesPayload } = rulesForm
+    ? validateRules(rulesForm, roomState.lowest_set_base_price)
+    : { errors: {}, payload: null };
+
+  function openRules() {
+    setRulesForm(rulesFormFromRoom(roomState));
+    setRulesError(null);
+    setEditing(true);
+  }
+
+  async function saveRules(e) {
+    e.preventDefault();
+    if (!rulesPayload) {
+      setRulesError("Fix the highlighted rules first.");
+      return;
+    }
+    setSavingRules(true);
+    setRulesError(null);
+    try {
+      await updateRoomRules(roomState.code, rulesPayload);
+      setEditing(false);
+    } catch (err) {
+      setRulesError(err.message);
+    } finally {
+      setSavingRules(false);
+    }
+  }
 
   async function copyCode() {
     try {
@@ -24,6 +58,12 @@ export function WaitingRoom({ roomState, currentUser, connectionStatus, onStartA
   const extra = roomState.participants.filter((p) => !findTeam(p.team_name));
   const host = roomState.participants.find((p) => p.user_id === roomState.host_user_id);
   const joined = roomState.participants.length;
+  const needTeams = Math.max(0, LIMITS.teams.minToStart - joined);
+  const startBlockedReason = !connected
+    ? "You can start once you're reconnected."
+    : needTeams > 0
+      ? `Waiting for ${needTeams} more ${needTeams === 1 ? "team" : "teams"} to join. You need at least ${LIMITS.teams.minToStart}.`
+      : null;
 
   const slot = (p, code) => {
     if (!p) {
@@ -101,6 +141,15 @@ export function WaitingRoom({ roomState, currentUser, connectionStatus, onStartA
             <strong>{roomState.total_pending_players ?? "—"}</strong>
           </li>
         </ul>
+        <div className="waiting__rules-foot">
+          {isHost ? (
+            <Button variant="outline" size="sm" icon={SlidersHorizontal} onClick={openRules} disabled={!connected}>
+              Edit rules
+            </Button>
+          ) : (
+            <span className="muted">Rules are set by the host and lock when the auction starts.</span>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="slots-title">
@@ -108,7 +157,9 @@ export function WaitingRoom({ roomState, currentUser, connectionStatus, onStartA
           <h2 id="slots-title" className="section-title">
             Franchises
           </h2>
-          <span className="muted tabular">{joined} joined</span>
+          <span className="muted tabular">
+            {joined} of {LIMITS.teams.max} joined
+          </span>
         </div>
         <ul className="slots">
           {TEAMS.map((t) => slot(byCode.get(t.code), t.code))}
@@ -122,13 +173,18 @@ export function WaitingRoom({ roomState, currentUser, connectionStatus, onStartA
         </Button>
         {isHost ? (
           <div className="waiting__start">
-            <Button variant="live" size="xl" icon={Play} onClick={onStartAuction} disabled={!connected}>
+            <Button
+              variant="live"
+              size="xl"
+              icon={Play}
+              onClick={onStartAuction}
+              disabled={Boolean(startBlockedReason)}
+              aria-describedby="start-hint"
+            >
               Start auction
             </Button>
-            <span className="waiting__hint">
-              {connected
-                ? `${joined} ${joined === 1 ? "team" : "teams"} ready. Starting locks the room.`
-                : "You can start once you're reconnected."}
+            <span id="start-hint" className="waiting__hint" aria-live="polite">
+              {startBlockedReason || `${joined} teams ready. Starting locks the room and its rules.`}
             </span>
           </div>
         ) : (
@@ -138,6 +194,26 @@ export function WaitingRoom({ roomState, currentUser, connectionStatus, onStartA
           </div>
         )}
       </div>
+
+      <Modal open={editing} onClose={() => setEditing(false)} title="Room rules">
+        <form className="form" onSubmit={saveRules} noValidate>
+          <RulesFields form={rulesForm ?? rulesFormFromRoom(roomState)} onChange={setRulesForm} errors={ruleErrors} showErrors />
+          <p className="field__help">Every team's purse resets to the new amount. Everyone in the room sees the change.</p>
+          {rulesError && (
+            <p className="field__error" role="alert">
+              {rulesError}
+            </p>
+          )}
+          <div className="waiting__rules-actions">
+            <Button variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="live" loading={savingRules}>
+              Save rules
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

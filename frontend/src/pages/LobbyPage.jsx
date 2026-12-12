@@ -1,16 +1,61 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogIn, PlusCircle } from "lucide-react";
 import { roomsApi } from "../api/client";
+import { RulesFields } from "../components/RulesFields";
 import { Button, TeamPicker } from "../components/ui";
-import { formatLakhs } from "../utils/currency";
+import { LIMITS, defaultRulesForm, validateRules } from "../utils/roomRules";
+import { teamCode } from "../utils/teams";
+
+/**
+ * Peek at a room as soon as a full code is typed, so the Join picker can grey
+ * out franchises that are taken. Uses the existing GET /state call only.
+ */
+function useRoomPeek(code) {
+  const [peek, setPeek] = useState({ status: "idle", taken: [], message: null });
+
+  useEffect(() => {
+    if (code.length !== 6) {
+      setPeek({ status: "idle", taken: [], message: null });
+      return undefined;
+    }
+    let cancelled = false;
+    setPeek((p) => ({ ...p, status: "loading", message: null }));
+    const t = setTimeout(async () => {
+      try {
+        const room = await roomsApi.getState(code);
+        if (cancelled) return;
+        const taken = room.participants.map((p) => teamCode(p.team_name));
+        let message = null;
+        let status = "ok";
+        if (room.status !== "LOBBY") {
+          status = "closed";
+          message = "This auction has already started, so nobody new can join.";
+        } else if (room.participants.length >= LIMITS.teams.max) {
+          status = "closed";
+          message = `This room is full (${LIMITS.teams.max} teams).`;
+        }
+        setPeek({ status, taken, message });
+      } catch (err) {
+        if (cancelled) return;
+        setPeek({
+          status: "error",
+          taken: [],
+          message: err.status === 404 ? "No room with that code. Check it with your host." : null,
+        });
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [code]);
+
+  return peek;
+}
 
 export function LobbyPage({ onEnterRoom }) {
   const [hostTeamName, setHostTeamName] = useState("");
-  const [startingPurse, setStartingPurse] = useState(10000);
-  const [minSquadSize, setMinSquadSize] = useState(15);
-  const [maxSquadSize, setMaxSquadSize] = useState(25);
-  const [maxOverseas, setMaxOverseas] = useState(8);
-  const [defaultBidTimer, setDefaultBidTimer] = useState(20);
+  const [rules, setRules] = useState(defaultRulesForm);
   const [createError, setCreateError] = useState(null);
   const [creating, setCreating] = useState(false);
 
@@ -18,6 +63,13 @@ export function LobbyPage({ onEnterRoom }) {
   const [joinTeamName, setJoinTeamName] = useState("");
   const [joinError, setJoinError] = useState(null);
   const [joining, setJoining] = useState(false);
+  const peek = useRoomPeek(joinCode);
+  const { errors: ruleErrors, payload: rulesPayload } = validateRules(rules);
+
+  // If the franchise you picked gets taken while you're on the form, clear it.
+  useEffect(() => {
+    if (joinTeamName && peek.taken.includes(joinTeamName)) setJoinTeamName("");
+  }, [peek.taken, joinTeamName]);
 
   async function handleCreateRoom(e) {
     e.preventDefault();
@@ -26,16 +78,13 @@ export function LobbyPage({ onEnterRoom }) {
       setCreateError("Pick a franchise to host as.");
       return;
     }
+    if (!rulesPayload) {
+      setCreateError("Fix the highlighted room rules first.");
+      return;
+    }
     setCreating(true);
     try {
-      const room = await roomsApi.create({
-        team_name: hostTeamName,
-        starting_purse: Number(startingPurse),
-        min_squad_size: Number(minSquadSize),
-        max_squad_size: Number(maxSquadSize),
-        max_overseas: Number(maxOverseas),
-        default_bid_timer: Number(defaultBidTimer),
-      });
+      const room = await roomsApi.create({ team_name: hostTeamName, ...rulesPayload });
       onEnterRoom(room.code);
     } catch (err) {
       setCreateError(err.message);
@@ -47,6 +96,10 @@ export function LobbyPage({ onEnterRoom }) {
   async function handleJoinRoom(e) {
     e.preventDefault();
     setJoinError(null);
+    if (peek.status === "closed" && peek.message) {
+      setJoinError(peek.message);
+      return;
+    }
     if (!joinTeamName) {
       setJoinError("Pick a franchise to join as.");
       return;
@@ -72,7 +125,7 @@ export function LobbyPage({ onEnterRoom }) {
         <h1 className="lobby__title">
           Auction <span>Lobby</span>
         </h1>
-        <p className="muted">Host a room and share its code, or join a friend's room. Each room has 10 franchises.</p>
+        <p className="muted">{`Host a room and share its code, or join a friend's room. Each room has up to ${LIMITS.teams.max} franchises, one per player.`}</p>
       </header>
 
       <div className="lobby__grid">
@@ -84,82 +137,21 @@ export function LobbyPage({ onEnterRoom }) {
             </h2>
           </div>
 
-          <form className="form" onSubmit={handleCreateRoom}>
+          <form className="form" onSubmit={handleCreateRoom} noValidate>
             <TeamPicker value={hostTeamName} onChange={setHostTeamName} label="Host as" />
 
             <fieldset className="rules">
               <legend className="picker__legend">Room rules</legend>
-              <div className="rules__grid">
-                <div className="field">
-                  <label htmlFor="purse">Purse per team (in Lakhs)</label>
-                  <input
-                    id="purse"
-                    type="number"
-                    inputMode="numeric"
-                    min={100}
-                    step={50}
-                    required
-                    value={startingPurse}
-                    onChange={(e) => setStartingPurse(e.target.value)}
-                  />
-                  <span className="field__help">
-                    = <strong className="money-inline">{formatLakhs(startingPurse)}</strong> each
-                  </span>
-                </div>
-                <div className="field">
-                  <label htmlFor="timer">Bid timer (seconds)</label>
-                  <input
-                    id="timer"
-                    type="number"
-                    inputMode="numeric"
-                    min={3}
-                    max={120}
-                    required
-                    value={defaultBidTimer}
-                    onChange={(e) => setDefaultBidTimer(e.target.value)}
-                  />
-                  <span className="field__help">Resets after every bid</span>
-                </div>
-                <div className="field">
-                  <label htmlFor="min-squad">Min squad</label>
-                  <input
-                    id="min-squad"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={30}
-                    required
-                    value={minSquadSize}
-                    onChange={(e) => setMinSquadSize(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="max-squad">Max squad</label>
-                  <input
-                    id="max-squad"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={35}
-                    required
-                    value={maxSquadSize}
-                    onChange={(e) => setMaxSquadSize(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="max-os">Max overseas</label>
-                  <input
-                    id="max-os"
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={25}
-                    required
-                    value={maxOverseas}
-                    onChange={(e) => setMaxOverseas(e.target.value)}
-                  />
-                </div>
-              </div>
+              <RulesFields
+                form={rules}
+                onChange={setRules}
+                errors={ruleErrors}
+                showErrors
+              />
+              <p className="field__help rules__note">
+                Only you, the host, can change these. You can still edit them in the waiting room until the
+                auction starts.
+              </p>
             </fieldset>
 
             {createError && (
@@ -199,10 +191,17 @@ export function LobbyPage({ onEnterRoom }) {
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
                 placeholder="AB12CD"
               />
-              <span className="field__help">6 letters or numbers, from your host</span>
+              <span className="field__help" aria-live="polite">
+                {peek.message ||
+                  (peek.status === "loading"
+                    ? "Checking room…"
+                    : peek.status === "ok"
+                      ? `Room found · ${peek.taken.length} of ${LIMITS.teams.max} franchises taken`
+                      : "6 letters or numbers, from your host")}
+              </span>
             </div>
 
-            <TeamPicker value={joinTeamName} onChange={setJoinTeamName} label="Join as" />
+            <TeamPicker value={joinTeamName} onChange={setJoinTeamName} label="Join as" taken={peek.taken} />
 
             {joinError && (
               <p className="field__error" role="alert">
@@ -210,7 +209,15 @@ export function LobbyPage({ onEnterRoom }) {
               </p>
             )}
 
-            <Button type="submit" variant="gold" size="lg" block loading={joining} icon={LogIn}>
+            <Button
+              type="submit"
+              variant="gold"
+              size="lg"
+              block
+              loading={joining}
+              icon={LogIn}
+              disabled={peek.status === "closed"}
+            >
               Join room
             </Button>
           </form>

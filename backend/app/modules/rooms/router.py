@@ -5,7 +5,13 @@ from app.core.database import get_db
 from app.modules.auction.manager import AuctionManager
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
-from app.modules.rooms.schemas import CreateRoomRequest, JoinRoomRequest, RoomStateResponse
+from app.modules.rooms.rules import check_room_rules
+from app.modules.rooms.schemas import (
+    CreateRoomRequest,
+    JoinRoomRequest,
+    RoomStateResponse,
+    UpdateRoomRulesRequest,
+)
 from app.modules.rooms.service import create_room, join_room
 
 router = APIRouter(prefix="/api/rooms", tags=["rooms"])
@@ -57,4 +63,28 @@ async def get_room_state(
     snapshot = await manager.build_snapshot(code)
     if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Room not found")
+    return RoomStateResponse.model_validate(snapshot)
+
+
+@router.patch("/{code}/rules", response_model=RoomStateResponse)
+async def update_room_rules(
+    code: str,
+    payload: UpdateRoomRulesRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+) -> RoomStateResponse:
+    """Host-only. Change the room rules before the auction starts; everyone gets the new snapshot."""
+    manager = _get_manager(request)
+    state = await manager.get_or_load_room(code)
+    if state is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Room not found")
+    check_room_rules(
+        starting_purse=payload.starting_purse,
+        min_squad_size=payload.min_squad_size,
+        max_squad_size=payload.max_squad_size,
+        max_overseas=payload.max_overseas,
+        default_bid_timer=payload.default_bid_timer,
+        lowest_base_price=state.rules.lowest_set_base_price,
+    )
+    snapshot = await manager.update_rules(code, current_user.id, payload.model_dump())
     return RoomStateResponse.model_validate(snapshot)

@@ -18,11 +18,18 @@ class CreateRoomRequest(BaseModel):
         self.team_name = self.team_name.strip()
         if not self.team_name:
             raise ValueError("team_name cannot be blank")
-        if self.min_squad_size > self.max_squad_size:
-            raise ValueError("min_squad_size cannot exceed max_squad_size")
-        if self.max_overseas > self.max_squad_size:
-            raise ValueError("max_overseas cannot exceed max_squad_size")
+        # Range checks live in rooms/rules.py so the Lobby gets a readable 400.
         return self
+
+
+class UpdateRoomRulesRequest(BaseModel):
+    """Host-only: change the rules while the room is still in the waiting room."""
+
+    starting_purse: int = Field(..., gt=0)
+    min_squad_size: int = Field(..., ge=1, le=30)
+    max_squad_size: int = Field(..., ge=1, le=35)
+    max_overseas: int = Field(..., ge=0, le=25)
+    default_bid_timer: int = Field(..., ge=3, le=120)
 
 
 class JoinRoomRequest(BaseModel):
