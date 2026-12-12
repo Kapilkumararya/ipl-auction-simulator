@@ -21,7 +21,6 @@ from app.modules.auction.engine import (
     validate_pass,
 )
 from app.modules.auction.timer import CountdownTimer
-from app.modules.players.models import AuctionSet
 from app.modules.rooms.models import Room, RoomParticipant, RoomPlayer
 from app.modules.teams.service import save_completed_auction_teams
 
@@ -178,9 +177,6 @@ class AuctionManager:
                 if room is None:
                     return None
 
-                sets_res = await session.execute(select(AuctionSet))
-                sets_by_name = {s.name: s for s in sets_res.scalars().all()}
-
                 set_timers: dict[int, int] = {}
                 set_names: dict[int, str] = {}
                 base_prices: list[int] = []
@@ -189,11 +185,9 @@ class AuctionManager:
                 for rp in room.room_players:
                     base_prices.append(rp.effective_base_price)
                     set_names[rp.set_order] = rp.set_name
-                    catalog_set = sets_by_name.get(rp.set_name)
-                    if catalog_set and catalog_set.bid_timer_seconds:
-                        set_timers[rp.set_order] = catalog_set.bid_timer_seconds
-                    else:
-                        set_timers.setdefault(rp.set_order, room.default_bid_timer)
+                    # The host's room timer applies to every set. Catalog sets all
+                    # carry a 30s default, which used to override the room setting.
+                    set_timers.setdefault(rp.set_order, room.default_bid_timer)
 
                     if rp.status == "SOLD" and rp.sold_to_participant_id is not None and rp.player:
                         sold_by_participant.setdefault(rp.sold_to_participant_id, []).append(
@@ -299,7 +293,6 @@ class AuctionManager:
                     status_code=409, detail="Rules are locked once the auction has started"
                 )
 
-            old_default_timer = state.rules.default_bid_timer
             async with self.session_factory() as session:
                 room = await session.get(Room, state.room_id)
                 if room is None:
@@ -315,10 +308,6 @@ class AuctionManager:
                 for p in parts_res.scalars().all():
                     p.remaining_purse = new_rules["starting_purse"]
 
-                sets_res = await session.execute(select(AuctionSet))
-                own_timer_sets = {
-                    s.name for s in sets_res.scalars().all() if s.bid_timer_seconds
-                }
                 await session.commit()
 
             state.rules = replace(
@@ -329,11 +318,9 @@ class AuctionManager:
                 max_overseas=new_rules["max_overseas"],
                 default_bid_timer=new_rules["default_bid_timer"],
             )
-            for order, name in state.set_names.items():
-                if name not in own_timer_sets:
-                    state.set_timers[order] = new_rules["default_bid_timer"]
-            if state.current_set_timer_seconds == old_default_timer:
-                state.current_set_timer_seconds = new_rules["default_bid_timer"]
+            for order in state.set_names:
+                state.set_timers[order] = new_rules["default_bid_timer"]
+            state.current_set_timer_seconds = new_rules["default_bid_timer"]
             for p in state.participants.values():
                 p.remaining_purse = new_rules["starting_purse"]
 
