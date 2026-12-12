@@ -90,7 +90,10 @@ async def test_one_franchise_per_team_and_room_caps_at_ten(
         assert res.status_code == 200, res.text
 
     again = client.post(f"/api/rooms/{code}/join", headers=users[1], json={"team_name": "MI"})
-    assert again.status_code == 409  # already in the room
+    # Already in the room: rejoining returns the room with their own franchise.
+    assert again.status_code == 200
+    mine = [p for p in again.json()["participants"] if p["team_name"] == FRANCHISES[1]]
+    assert len(mine) == 1
 
     full = client.post(f"/api/rooms/{code}/join", headers=users[10], json={"team_name": "MI"})
     assert full.status_code == 409

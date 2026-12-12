@@ -16,6 +16,7 @@ def create_app(
     session_factory=async_session_factory,
     tick_interval_seconds: float = 1.0,
     host_grace_seconds: float | None = None,
+    offline_grace_seconds: float | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI modular monolith application."""
 
@@ -25,6 +26,7 @@ def create_app(
             session_factory=session_factory,
             tick_interval_seconds=tick_interval_seconds,
             host_grace_seconds=host_grace_seconds,
+            offline_grace_seconds=offline_grace_seconds,
         )
         try:
             yield

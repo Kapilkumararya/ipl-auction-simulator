@@ -9,6 +9,9 @@ import { MyTeamsPage } from "./pages/MyTeamsPage";
 import { WaitingRoom } from "./pages/WaitingRoom";
 
 const ROOM_STORAGE_KEY = "ipl_auction_active_room";
+// Remembered after you leave, so the lobby can offer "Rejoin". New key; the
+// existing token/session keys are unchanged.
+const LAST_ROOM_KEY = "ipl_auction_last_room";
 
 function RoomContainer({
   roomCode,
@@ -119,6 +122,7 @@ export function App() {
   function handleEnterRoom(code) {
     const upper = code.toUpperCase();
     sessionStorage.setItem(ROOM_STORAGE_KEY, upper);
+    localStorage.setItem(LAST_ROOM_KEY, upper);
     setActiveRoomCode(upper);
     setActiveView("room");
   }
@@ -173,7 +177,11 @@ export function App() {
         ) : activeView === "teams" ? (
           <MyTeamsPage onGoLobby={() => setActiveView("lobby")} />
         ) : (
-          <LobbyPage onEnterRoom={handleEnterRoom} />
+          <LobbyPage
+            currentUser={user}
+            lastRoomCode={localStorage.getItem(LAST_ROOM_KEY)}
+            onEnterRoom={handleEnterRoom}
+          />
         )}
       </main>
     </div>

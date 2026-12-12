@@ -124,6 +124,13 @@ class RoomRuntimeState:
     connections: dict[int, list[WebSocket]] = field(default_factory=dict)
     connection_order: list[int] = field(default_factory=list)
     host_disconnect_task: asyncio.Task | None = None
+    # Teams offline past the grace period; they don't hold up a lot.
+    away_participant_ids: set[int] = field(default_factory=set)
+    away_tasks: dict[int, asyncio.Task] = field(default_factory=dict)
+
+    def skipped_participant_ids(self) -> set[int]:
+        """Teams that can't bid on this lot right now: passed or offline."""
+        return self.passed_participant_ids | self.away_participant_ids
 
 
 class AuctionManager:
@@ -134,6 +141,7 @@ class AuctionManager:
         session_factory: async_sessionmaker[AsyncSession],
         tick_interval_seconds: float = 1.0,
         host_grace_seconds: float | None = None,
+        offline_grace_seconds: float | None = None,
     ) -> None:
         self.session_factory = session_factory
         self.tick_interval_seconds = tick_interval_seconds
@@ -141,6 +149,11 @@ class AuctionManager:
             host_grace_seconds
             if host_grace_seconds is not None
             else float(settings.HOST_DISCONNECT_GRACE_SECONDS)
+        )
+        self.offline_grace_seconds = (
+            offline_grace_seconds
+            if offline_grace_seconds is not None
+            else float(settings.OFFLINE_GRACE_SECONDS)
         )
         self._rooms: dict[str, RoomRuntimeState] = {}
         self._load_lock = asyncio.Lock()
@@ -469,6 +482,11 @@ class AuctionManager:
                     state.host_disconnect_task.cancel()
                 state.host_disconnect_task = None
 
+            away_task = state.away_tasks.pop(user_id, None)
+            if away_task is not None and not away_task.done():
+                away_task.cancel()
+            state.away_participant_ids.discard(state.participants_by_user[user_id])
+
             snapshot = await self._build_snapshot_unlocked(state)
 
         await self._send_safe(websocket, {"type": "ROOM_SNAPSHOT", "data": snapshot})
@@ -506,6 +524,13 @@ class AuctionManager:
                         self._handle_host_disconnect_grace(state, disconnected_host_id=user_id)
                     )
 
+                old_task = state.away_tasks.pop(user_id, None)
+                if old_task is not None and not old_task.done():
+                    old_task.cancel()
+                state.away_tasks[user_id] = asyncio.create_task(
+                    self._handle_offline_grace(state, user_id)
+                )
+
         if not still_connected:
             await self._broadcast(
                 state,
@@ -515,6 +540,48 @@ class AuctionManager:
                     "is_connected": False,
                 },
             )
+
+    async def _handle_offline_grace(self, state: RoomRuntimeState, user_id: int) -> None:
+        """After a short grace, stop waiting on a team that went offline or left.
+
+        The team is not marked as passed: if it reconnects it can bid again on
+        the same lot. If every team still online is done, the lot ends now.
+        """
+        try:
+            await asyncio.sleep(self.offline_grace_seconds)
+        except asyncio.CancelledError:
+            return
+
+        outgoing: list[dict[str, Any]] = []
+        async with state.lock:
+            if user_id in state.connections:
+                return
+            state.away_tasks.pop(user_id, None)
+            pid = state.participants_by_user.get(user_id)
+            if pid is None:
+                return
+            state.away_participant_ids.add(pid)
+
+            if state.status != "IN_PROGRESS" or state.current_player is None:
+                return
+            # Never let the whole room drain itself while nobody is watching.
+            if not state.connections:
+                return
+            fast_outcome = check_fast_forward_outcome(
+                participants=[p.to_bidder_snapshot() for p in state.participants.values()],
+                player=state.current_player.to_block_snapshot(),
+                rules=state.rules,
+                current_bid=state.current_bid,
+                highest_bidder_participant_id=state.highest_bidder_participant_id,
+                passed_participant_ids=state.skipped_participant_ids(),
+            )
+            if fast_outcome is not None:
+                state.timer.cancel()
+                await self._finalize_current_player_unlocked(state, fast_outcome, outgoing)
+                await self._advance_loop_unlocked(state, outgoing)
+
+        for ev in outgoing:
+            await self._broadcast(state, ev)
 
     async def _handle_host_disconnect_grace(
         self,
@@ -755,7 +822,7 @@ class AuctionManager:
                 rules=state.rules,
                 current_bid=state.current_bid,
                 highest_bidder_participant_id=state.highest_bidder_participant_id,
-                passed_participant_ids=state.passed_participant_ids,
+                passed_participant_ids=state.skipped_participant_ids(),
             )
             if fast_outcome is not None:
                 state.timer.cancel()
@@ -808,7 +875,7 @@ class AuctionManager:
                 rules=state.rules,
                 current_bid=state.current_bid,
                 highest_bidder_participant_id=state.highest_bidder_participant_id,
-                passed_participant_ids=state.passed_participant_ids,
+                passed_participant_ids=state.skipped_participant_ids(),
             )
             if fast_outcome is not None:
                 state.timer.cancel()
