@@ -1500,7 +1500,7 @@ h3 {
 
 .feed__item {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
   padding: 7px var(--space-2);
   border-left: 2px solid transparent;
@@ -1509,6 +1509,7 @@ h3 {
 }
 
 .feed__time {
+  white-space: nowrap;
   color: var(--text-faint);
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
