@@ -34,12 +34,12 @@ export function Navbar({ user, activeView, activeRoomCode, onNavigate, onLogout 
           <button
             type="button"
             className="nav-tab"
-            disabled
-            title="Match Simulator will use your saved squads in a later version"
+            disabled={!activeRoomCode}
+            title={activeRoomCode ? "Match Sim opens in your room once the auction ends" : "Open a finished auction room to play Match Sim"}
+            onClick={() => onNavigate("matchsim")}
           >
             <Shield size={16} aria-hidden="true" />
             <span className="nav-tab__label">Match Sim</span>
-            <span className="nav-tab__soon">Soon</span>
           </button>
         </nav>
       )}

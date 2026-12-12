@@ -133,6 +133,16 @@ export function App() {
     setActiveView("lobby");
   }
 
+  // Match Sim lives inside a finished room: open the room and scroll to it.
+  function handleNavigate(view) {
+    if (view === "matchsim") {
+      setActiveView("room");
+      setTimeout(() => document.getElementById("match-sim")?.scrollIntoView({ block: "start" }), 300);
+      return;
+    }
+    setActiveView(view);
+  }
+
   function handleLogout() {
     setStoredToken(null);
     sessionStorage.removeItem(ROOM_STORAGE_KEY);
@@ -160,7 +170,7 @@ export function App() {
         user={user}
         activeView={activeView}
         activeRoomCode={activeRoomCode}
-        onNavigate={setActiveView}
+        onNavigate={handleNavigate}
         onLogout={handleLogout}
       />
 

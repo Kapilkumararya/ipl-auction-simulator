@@ -14,6 +14,7 @@ from app.modules.auth.models import User  # noqa: F401
 from app.modules.players.models import AuctionSet, Player  # noqa: F401
 from app.modules.rooms.models import Room, RoomParticipant, RoomPlayer  # noqa: F401
 from app.modules.teams.models import Team, TeamPlayer  # noqa: F401
+from app.modules.matchsim.models import MatchSim, MatchSimLineup  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
