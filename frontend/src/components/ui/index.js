@@ -10,3 +10,4 @@ export { StatusBanner } from "./StatusBanner";
 export { TeamChip } from "./TeamChip";
 export { Timer, timerState } from "./Timer";
 export { Toast } from "./Toast";
+export { TeamPicker } from "./TeamPicker";

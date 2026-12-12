@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { PlusCircle, LogIn } from "lucide-react";
+import { LogIn, PlusCircle } from "lucide-react";
 import { roomsApi } from "../api/client";
+import { Button, TeamPicker } from "../components/ui";
 import { formatLakhs } from "../utils/currency";
 
 export function LobbyPage({ onEnterRoom }) {
@@ -21,6 +22,10 @@ export function LobbyPage({ onEnterRoom }) {
   async function handleCreateRoom(e) {
     e.preventDefault();
     setCreateError(null);
+    if (!hostTeamName) {
+      setCreateError("Pick a franchise to host as.");
+      return;
+    }
     setCreating(true);
     try {
       const room = await roomsApi.create({
@@ -42,174 +47,175 @@ export function LobbyPage({ onEnterRoom }) {
   async function handleJoinRoom(e) {
     e.preventDefault();
     setJoinError(null);
+    if (!joinTeamName) {
+      setJoinError("Pick a franchise to join as.");
+      return;
+    }
     setJoining(true);
     try {
       const room = await roomsApi.join(joinCode, { team_name: joinTeamName });
       onEnterRoom(room.code);
     } catch (err) {
-      setJoinError(err.message);
+      setJoinError(
+        /already taken/i.test(err.message)
+          ? `${joinTeamName} is already taken in this room. Pick another franchise.`
+          : err.message
+      );
     } finally {
       setJoining(false);
     }
   }
 
   return (
-    <div className="lobby-grid">
-      <section className="card">
-        <h2 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <PlusCircle size={20} color="var(--primary)" />
-          Create Auction Room
-        </h2>
-        <p className="muted" style={{ marginTop: 0, marginBottom: "1.1rem", fontSize: "0.9rem" }}>
-          Configure franchise purse, squad rules, and bid timer, then share the 6-character code.
-        </p>
+    <div className="lobby">
+      <header className="lobby__hero">
+        <h1 className="lobby__title">
+          Auction <span>Lobby</span>
+        </h1>
+        <p className="muted">Host a room and share its code, or join a friend's room. Each room has 10 franchises.</p>
+      </header>
 
-        {createError && (
-          <div className="error-banner" style={{ marginBottom: "1rem" }}>
-            {createError}
-          </div>
-        )}
-
-        <form className="form-grid" onSubmit={handleCreateRoom}>
-          <div className="field">
-            <label htmlFor="host-team">Your Franchise Name</label>
-            <input
-              id="host-team"
-              type="text"
-              required
-              minLength={2}
-              value={hostTeamName}
-              onChange={(e) => setHostTeamName(e.target.value)}
-              placeholder="e.g. Royal Challengers"
-            />
+      <div className="lobby__grid">
+        <section className="panel-card" aria-labelledby="create-title">
+          <div className="panel-card__head">
+            <PlusCircle size={22} aria-hidden="true" />
+            <h2 id="create-title" className="panel-card__title">
+              Host a room
+            </h2>
           </div>
 
-          <div className="form-row-2">
+          <form className="form" onSubmit={handleCreateRoom}>
+            <TeamPicker value={hostTeamName} onChange={setHostTeamName} label="Host as" />
+
+            <fieldset className="rules">
+              <legend className="picker__legend">Room rules</legend>
+              <div className="rules__grid">
+                <div className="field">
+                  <label htmlFor="purse">Purse per team (in Lakhs)</label>
+                  <input
+                    id="purse"
+                    type="number"
+                    inputMode="numeric"
+                    min={100}
+                    step={50}
+                    required
+                    value={startingPurse}
+                    onChange={(e) => setStartingPurse(e.target.value)}
+                  />
+                  <span className="field__help">
+                    = <strong className="money-inline">{formatLakhs(startingPurse)}</strong> each
+                  </span>
+                </div>
+                <div className="field">
+                  <label htmlFor="timer">Bid timer (seconds)</label>
+                  <input
+                    id="timer"
+                    type="number"
+                    inputMode="numeric"
+                    min={3}
+                    max={120}
+                    required
+                    value={defaultBidTimer}
+                    onChange={(e) => setDefaultBidTimer(e.target.value)}
+                  />
+                  <span className="field__help">Resets after every bid</span>
+                </div>
+                <div className="field">
+                  <label htmlFor="min-squad">Min squad</label>
+                  <input
+                    id="min-squad"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={30}
+                    required
+                    value={minSquadSize}
+                    onChange={(e) => setMinSquadSize(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="max-squad">Max squad</label>
+                  <input
+                    id="max-squad"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={35}
+                    required
+                    value={maxSquadSize}
+                    onChange={(e) => setMaxSquadSize(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="max-os">Max overseas</label>
+                  <input
+                    id="max-os"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={25}
+                    required
+                    value={maxOverseas}
+                    onChange={(e) => setMaxOverseas(e.target.value)}
+                  />
+                </div>
+              </div>
+            </fieldset>
+
+            {createError && (
+              <p className="field__error" role="alert">
+                {createError}
+              </p>
+            )}
+
+            <Button type="submit" variant="live" size="lg" block loading={creating} icon={PlusCircle}>
+              Create room
+            </Button>
+          </form>
+        </section>
+
+        <section className="panel-card" aria-labelledby="join-title">
+          <div className="panel-card__head">
+            <LogIn size={22} aria-hidden="true" />
+            <h2 id="join-title" className="panel-card__title">
+              Join a room
+            </h2>
+          </div>
+
+          <form className="form" onSubmit={handleJoinRoom}>
             <div className="field">
-              <label htmlFor="purse">
-                Starting Purse (Lakhs) — <strong style={{ color: "var(--primary)" }}>{formatLakhs(startingPurse)}</strong>
-              </label>
+              <label htmlFor="join-code">Room code</label>
               <input
-                id="purse"
-                type="number"
-                min={100}
-                step={50}
+                id="join-code"
+                className="code-input"
+                type="text"
                 required
-                value={startingPurse}
-                onChange={(e) => setStartingPurse(e.target.value)}
+                minLength={6}
+                maxLength={6}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                placeholder="AB12CD"
               />
+              <span className="field__help">6 letters or numbers, from your host</span>
             </div>
 
-            <div className="field">
-              <label htmlFor="timer">Default Bid Timer (seconds)</label>
-              <input
-                id="timer"
-                type="number"
-                min={3}
-                max={120}
-                required
-                value={defaultBidTimer}
-                onChange={(e) => setDefaultBidTimer(e.target.value)}
-              />
-            </div>
-          </div>
+            <TeamPicker value={joinTeamName} onChange={setJoinTeamName} label="Join as" />
 
-          <div className="form-row-2">
-            <div className="field">
-              <label htmlFor="min-squad">Min Squad Size</label>
-              <input
-                id="min-squad"
-                type="number"
-                min={1}
-                max={30}
-                required
-                value={minSquadSize}
-                onChange={(e) => setMinSquadSize(e.target.value)}
-              />
-            </div>
+            {joinError && (
+              <p className="field__error" role="alert">
+                {joinError}
+              </p>
+            )}
 
-            <div className="field">
-              <label htmlFor="max-squad">Max Squad Size</label>
-              <input
-                id="max-squad"
-                type="number"
-                min={1}
-                max={35}
-                required
-                value={maxSquadSize}
-                onChange={(e) => setMaxSquadSize(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="max-os">Max Overseas Players</label>
-            <input
-              id="max-os"
-              type="number"
-              min={0}
-              max={25}
-              required
-              value={maxOverseas}
-              onChange={(e) => setMaxOverseas(e.target.value)}
-            />
-          </div>
-
-          <button type="submit" className="btn btn-primary" disabled={creating}>
-            {creating ? "Creating Room..." : "Create Room & Open Lobby"}
-          </button>
-        </form>
-      </section>
-
-      <section className="card">
-        <h2 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <LogIn size={20} color="var(--accent)" />
-          Join Existing Room
-        </h2>
-        <p className="muted" style={{ marginTop: 0, marginBottom: "1.1rem", fontSize: "0.9rem" }}>
-          Enter the 6-character code from your host and pick a unique team name.
-        </p>
-
-        {joinError && (
-          <div className="error-banner" style={{ marginBottom: "1rem" }}>
-            {joinError}
-          </div>
-        )}
-
-        <form className="form-grid" onSubmit={handleJoinRoom}>
-          <div className="field">
-            <label htmlFor="join-code">6-Character Room Code</label>
-            <input
-              id="join-code"
-              type="text"
-              required
-              maxLength={6}
-              className="mono"
-              style={{ textTransform: "uppercase", letterSpacing: "0.18em", fontWeight: 700 }}
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="AB12CD"
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="join-team">Your Franchise Name</label>
-            <input
-              id="join-team"
-              type="text"
-              required
-              minLength={2}
-              value={joinTeamName}
-              onChange={(e) => setJoinTeamName(e.target.value)}
-              placeholder="e.g. Super Kings"
-            />
-          </div>
-
-          <button type="submit" className="btn btn-secondary" disabled={joining}>
-            {joining ? "Joining..." : "Join Auction Room"}
-          </button>
-        </form>
-      </section>
+            <Button type="submit" variant="gold" size="lg" block loading={joining} icon={LogIn}>
+              Join room
+            </Button>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }

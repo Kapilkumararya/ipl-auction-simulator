@@ -15,8 +15,8 @@ export function SoldMoment({ moment }) {
     const code = teamCode(moment.teamName);
     const fontSize = code.length >= 4 ? 30 : code.length === 3 ? 36 : 44;
     return (
-      <div className="moment" aria-hidden="true">
-        <div className="moment__inner" style={{ "--team": teamColor(moment.teamName) }}>
+      <div className="moment moment--sold" aria-hidden="true" style={{ "--team": teamColor(moment.teamName) }}>
+        <div className="moment__inner">
           <svg className="paddle" viewBox="0 0 120 200" role="presentation">
             <rect className="paddle__handle" x="52" y="104" width="16" height="92" rx="5" />
             <rect className="paddle__grip" x="52" y="150" width="16" height="46" rx="5" />

@@ -103,7 +103,7 @@ export function ResultsView({ roomState, onGoToMyTeams, onLeaveRoom }) {
       )}
 
       <section aria-labelledby="squads-title" className="results__squads">
-        <h2 id="squads-title" className="card-title">
+        <h2 id="squads-title" className="section-title">
           Squads
         </h2>
         <div className="standings">
