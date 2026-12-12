@@ -163,3 +163,40 @@ async def test_bidding_pauses_when_only_one_team_is_online(client, db_session_fa
     assert state.status == "IN_PROGRESS" and not state.auto_paused
     assert state.current_player.room_player_id == lot
     manager.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_auction_ends_once_no_team_can_buy_anyone(client, db_session_factory, sample_csv_paths):
+    from dataclasses import replace
+
+    await seed_sample_catalog(db_session_factory, *sample_csv_paths)
+    tokens = [_register(client, f"full_x{i}", f"fx{i}@example.com") for i in range(2)]
+    me = [client.get("/api/auth/me", headers={"Authorization": f"Bearer {t}"}).json()["id"] for t in tokens]
+    code = client.post(
+        "/api/rooms",
+        headers={"Authorization": f"Bearer {tokens[0]}"},
+        json={"team_name": "GT", "starting_purse": 12000, "min_squad_size": 11,
+              "max_squad_size": 18, "max_overseas": 4, "default_bid_timer": 30},
+    ).json()["code"]
+    client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {tokens[1]}"}, json={"team_name": "RCB"})
+    manager = client.app.state.auction_manager
+    state = await manager.get_or_load_room(code)
+    ws = [_FakeWS(), _FakeWS()]
+    await manager.connect(code, me[0], ws[0])
+    await manager.connect(code, me[1], ws[1])
+    await manager.start_auction(state, me[0])
+
+    # GT's squad is full and RCB has one slot left.
+    state.rules = replace(state.rules, max_squad_size=1, min_squad_size=1)
+    state.participants[state.participants_by_user[me[0]]].players_bought_count = 1
+    await manager.place_bid(state, me[1], state.current_player.effective_base_price)
+
+    assert state.status == "COMPLETED"
+    types = [m["type"] for m in ws[1].sent]
+    assert "PLAYER_SOLD" in types and types[-1] == "AUCTION_COMPLETED"
+    # No flood of NEW_PLAYER/UNSOLD events for the players nobody can buy.
+    assert "PLAYER_UNSOLD" not in types[types.index("PLAYER_SOLD"):]
+    assert ws[1].sent[-1]["unsold_remaining"] > 0
+    players = client.get(f"/api/rooms/{code}/players", headers={"Authorization": f"Bearer {tokens[0]}"}).json()
+    assert all(p["status"] != "PENDING" for p in players)
+    manager.shutdown()

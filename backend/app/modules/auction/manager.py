@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Literal
 
 from fastapi import HTTPException, WebSocket
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
@@ -1091,6 +1091,20 @@ class AuctionManager:
                 )
                 pending = res.scalars().all()
 
+                # Nobody can buy anyone who's left (squads full, purses or overseas
+                # slots used up): mark the rest unsold in one go and end the auction,
+                # instead of putting hundreds of players on the block one by one.
+                unsold_remaining = 0
+                if pending and not self._anyone_can_buy(state, pending):
+                    await session.execute(
+                        update(RoomPlayer)
+                        .where(RoomPlayer.room_id == state.room_id, RoomPlayer.status == "PENDING")
+                        .values(status="UNSOLD")
+                    )
+                    await session.commit()
+                    unsold_remaining = len(pending)
+                    pending = []
+
                 if not pending:
                     state.timer.cancel()
                     state.status = "COMPLETED"
@@ -1100,6 +1114,7 @@ class AuctionManager:
                     outgoing.append(
                         {
                             "type": "AUCTION_COMPLETED",
+                            "unsold_remaining": unsold_remaining,
                             "room_id": state.room_id,
                             "code": state.code,
                             "teams": [
@@ -1190,6 +1205,40 @@ class AuctionManager:
 
             self._start_countdown_unlocked(state)
             return
+
+    @staticmethod
+    def _anyone_can_buy(state: RoomRuntimeState, pending: list[RoomPlayer]) -> bool:
+        """True if at least one team could still legally buy at least one pending player."""
+        rules = state.rules
+        cheapest_local = min(
+            (rp.effective_base_price for rp in pending if not (rp.player and rp.player.is_overseas)),
+            default=None,
+        )
+        cheapest_overseas = min(
+            (rp.effective_base_price for rp in pending if rp.player and rp.player.is_overseas),
+            default=None,
+        )
+        for p in state.participants.values():
+            if p.players_bought_count >= rules.max_squad_size:
+                continue
+            budget = min(
+                p.remaining_purse,
+                compute_max_allowed_bid(
+                    remaining_purse=p.remaining_purse,
+                    min_squad_size=rules.min_squad_size,
+                    players_bought_count=p.players_bought_count,
+                    lowest_set_base_price=rules.lowest_set_base_price,
+                ),
+            )
+            if cheapest_local is not None and cheapest_local <= budget:
+                return True
+            if (
+                cheapest_overseas is not None
+                and p.overseas_bought_count < rules.max_overseas
+                and cheapest_overseas <= budget
+            ):
+                return True
+        return False
 
     async def _send_safe(self, websocket: WebSocket | None, message: dict[str, Any]) -> None:
         if websocket is None:
