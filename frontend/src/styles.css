@@ -2422,3 +2422,19 @@ h3 {
 .ui-btn:not(:disabled):active { transform: translateY(1px); }
 
 .ui-money, .mine__value, .team__purse { transition: color var(--dur-med) ease; }
+
+/* Lobby: rejoin a room you left */
+.rejoin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5);
+  background: var(--stripes), var(--surface-2);
+  border-left: 6px solid var(--gold);
+  animation: page-in 280ms var(--ease-out) backwards;
+}
+.rejoin__text { display: grid; gap: 4px; }
+.rejoin__text strong { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.03em; text-transform: uppercase; }
+.stats__empty .ui-btn { margin-top: var(--space-2); }

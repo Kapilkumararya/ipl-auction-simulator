@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     FRANCHISE_CODES: list[str] = ["CSK", "MI", "GT", "RCB", "SRH", "KKR", "DC", "PBKS", "LSG", "RR"]
 
     HOST_DISCONNECT_GRACE_SECONDS: int = 30
+    # A team offline this long stops holding up a lot: it no longer counts as a
+    # possible bidder, so a player is sold or unsold as soon as everyone online is done.
+    OFFLINE_GRACE_SECONDS: int = 5
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LogIn, PlusCircle } from "lucide-react";
+import { LogIn, PlusCircle, RotateCcw } from "lucide-react";
 import { roomsApi } from "../api/client";
 import { RulesFields } from "../components/RulesFields";
 import { Button, TeamPicker } from "../components/ui";
@@ -10,7 +10,7 @@ import { teamCode } from "../utils/teams";
  * Peek at a room as soon as a full code is typed, so the Join picker can grey
  * out franchises that are taken. Uses the existing GET /state call only.
  */
-function useRoomPeek(code) {
+function useRoomPeek(code, userId) {
   const [peek, setPeek] = useState({ status: "idle", taken: [], message: null });
 
   useEffect(() => {
@@ -24,10 +24,19 @@ function useRoomPeek(code) {
       try {
         const room = await roomsApi.getState(code);
         if (cancelled) return;
-        const taken = room.participants.map((p) => teamCode(p.team_name));
+        const mine = room.participants.find((p) => p.user_id === userId);
+        const taken = room.participants.filter((p) => p !== mine).map((p) => teamCode(p.team_name));
         let message = null;
         let status = "ok";
-        if (room.status !== "LOBBY") {
+        if (mine && room.status === "COMPLETED") {
+          status = "closed";
+          message = "This auction has finished. Your squad is in My Teams.";
+        } else if (mine) {
+          status = "mine";
+          message = `You're ${teamCode(mine.team_name)} in this room. Rejoin to carry on.`;
+          setPeek({ status, taken, message, myTeam: teamCode(mine.team_name) });
+          return;
+        } else if (room.status !== "LOBBY") {
           status = "closed";
           message = "This auction has already started, so nobody new can join.";
         } else if (room.participants.length >= LIMITS.teams.max) {
@@ -48,12 +57,34 @@ function useRoomPeek(code) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [code]);
+  }, [code, userId]);
 
   return peek;
 }
 
-export function LobbyPage({ onEnterRoom }) {
+/** The last room you were in, if you're still part of a running auction there. */
+function useRejoinable(code, userId) {
+  const [room, setRoom] = useState(null);
+  useEffect(() => {
+    if (!code || userId == null) return undefined;
+    let cancelled = false;
+    roomsApi
+      .getState(code)
+      .then((r) => {
+        const mine = r.participants.find((p) => p.user_id === userId);
+        if (!cancelled && mine && r.status !== "COMPLETED") {
+          setRoom({ code: r.code, team: teamCode(mine.team_name), status: r.status });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [code, userId]);
+  return room;
+}
+
+export function LobbyPage({ onEnterRoom, currentUser, lastRoomCode }) {
   const [hostTeamName, setHostTeamName] = useState("");
   const [rules, setRules] = useState(defaultRulesForm);
   const [createError, setCreateError] = useState(null);
@@ -63,7 +94,23 @@ export function LobbyPage({ onEnterRoom }) {
   const [joinTeamName, setJoinTeamName] = useState("");
   const [joinError, setJoinError] = useState(null);
   const [joining, setJoining] = useState(false);
-  const peek = useRoomPeek(joinCode);
+  const peek = useRoomPeek(joinCode, currentUser?.id);
+  const rejoinable = useRejoinable(lastRoomCode, currentUser?.id);
+  const [rejoining, setRejoining] = useState(false);
+  const [rejoinError, setRejoinError] = useState(null);
+
+  async function rejoin(code, team) {
+    setRejoining(true);
+    setRejoinError(null);
+    try {
+      const room = await roomsApi.join(code, { team_name: team });
+      onEnterRoom(room.code);
+    } catch (err) {
+      setRejoinError(err.message);
+    } finally {
+      setRejoining(false);
+    }
+  }
   const { errors: ruleErrors, payload: rulesPayload } = validateRules(rules);
 
   // If the franchise you picked gets taken while you're on the form, clear it.
@@ -100,6 +147,10 @@ export function LobbyPage({ onEnterRoom }) {
       setJoinError(peek.message);
       return;
     }
+    if (peek.status === "mine") {
+      await rejoin(joinCode, peek.myTeam);
+      return;
+    }
     if (!joinTeamName) {
       setJoinError("Pick a franchise to join as.");
       return;
@@ -127,6 +178,28 @@ export function LobbyPage({ onEnterRoom }) {
         </h1>
         <p className="muted">{`Host a room and share its code, or join a friend's room. Each room has up to ${LIMITS.teams.max} franchises, one per player.`}</p>
       </header>
+
+      {rejoinable && (
+        <section className="rejoin" aria-label="Rejoin your room">
+          <div className="rejoin__text">
+            <span className="eyebrow">You left a live room</span>
+            <strong>
+              Room {rejoinable.code} · {rejoinable.team}
+              {rejoinable.status === "LOBBY" ? " · waiting to start" : rejoinable.status === "PAUSED" ? " · paused" : " · auction on"}
+            </strong>
+            {rejoinError && <span className="field__error" role="alert">{rejoinError}</span>}
+          </div>
+          <Button
+            variant="live"
+            size="lg"
+            icon={RotateCcw}
+            loading={rejoining}
+            onClick={() => rejoin(rejoinable.code, rejoinable.team)}
+          >
+            Rejoin as {rejoinable.team}
+          </Button>
+        </section>
+      )}
 
       <div className="lobby__grid">
         <section className="panel-card" aria-labelledby="create-title">
@@ -201,11 +274,13 @@ export function LobbyPage({ onEnterRoom }) {
               </span>
             </div>
 
-            <TeamPicker value={joinTeamName} onChange={setJoinTeamName} label="Join as" taken={peek.taken} />
+            {peek.status !== "mine" && (
+              <TeamPicker value={joinTeamName} onChange={setJoinTeamName} label="Join as" taken={peek.taken} />
+            )}
 
-            {joinError && (
+            {(joinError || (peek.status === "mine" && rejoinError)) && (
               <p className="field__error" role="alert">
-                {joinError}
+                {joinError || rejoinError}
               </p>
             )}
 
@@ -214,11 +289,11 @@ export function LobbyPage({ onEnterRoom }) {
               variant="gold"
               size="lg"
               block
-              loading={joining}
-              icon={LogIn}
+              loading={joining || rejoining}
+              icon={peek.status === "mine" ? RotateCcw : LogIn}
               disabled={peek.status === "closed"}
             >
-              Join room
+              {peek.status === "mine" ? `Rejoin as ${peek.myTeam}` : "Join room"}
             </Button>
           </form>
         </section>

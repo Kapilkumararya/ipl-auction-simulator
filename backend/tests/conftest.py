@@ -56,6 +56,7 @@ def test_app(db_session_factory):
         session_factory=db_session_factory,
         tick_interval_seconds=0.05,
         host_grace_seconds=0.15,
+        offline_grace_seconds=0.15,
     )
 
     async def override_get_db():

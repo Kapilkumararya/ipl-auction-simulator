@@ -41,3 +41,77 @@ async def test_room_players_lists_pool_by_set(client, db_session_factory, sample
 
     assert client.get("/api/rooms/ZZZZZZ/players", headers=headers).status_code == 404
     assert client.get(f"/api/rooms/{room['code']}/players").status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_offline_team_stops_holding_up_a_lot(client, db_session_factory, sample_csv_paths):
+    await seed_sample_catalog(db_session_factory, *sample_csv_paths)
+    tokens = [_register(client, f"away_u{i}", f"away{i}@example.com") for i in range(3)]
+    me = [client.get("/api/auth/me", headers={"Authorization": f"Bearer {t}"}).json()["id"] for t in tokens]
+    code = client.post(
+        "/api/rooms",
+        headers={"Authorization": f"Bearer {tokens[0]}"},
+        json={
+            "team_name": "CSK",
+            "starting_purse": 12000,
+            "min_squad_size": 11,
+            "max_squad_size": 18,
+            "max_overseas": 4,
+            "default_bid_timer": 30,
+        },
+    ).json()["code"]
+    for t, team in zip(tokens[1:], ["MI", "RCB"]):
+        assert client.post(
+            f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {t}"}, json={"team_name": team}
+        ).status_code == 200
+
+    manager = client.app.state.auction_manager
+    state = await manager.get_or_load_room(code)
+    await manager.start_auction(state, me[0])
+    first = state.current_player.room_player_id
+
+    # CSK and MI are online; RCB is offline.
+    state.connections = {me[0]: [object()], me[1]: [object()]}
+    await manager.place_bid(state, me[0], state.current_player.effective_base_price)
+    await manager.pass_player(state, me[1])
+    # RCB has not passed and is not yet counted as away: the lot is still open.
+    assert state.current_player.room_player_id == first
+
+    await manager._handle_offline_grace(state, me[2])
+    assert state.current_player is None or state.current_player.room_player_id != first
+    csk = state.participants[state.participants_by_user[me[0]]]
+    assert csk.players_bought_count == 1
+
+    # Back online: RCB can bid again.
+    state.connections[me[2]] = []
+    state.away_participant_ids.discard(state.participants_by_user[me[2]])
+    assert state.participants_by_user[me[2]] not in state.skipped_participant_ids()
+    manager.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_left_team_can_rejoin_a_running_auction(client, db_session_factory, sample_csv_paths):
+    await seed_sample_catalog(db_session_factory, *sample_csv_paths)
+    host = _register(client, "rejoin_host", "rh@example.com")
+    guest = _register(client, "rejoin_guest", "rg@example.com")
+    outsider = _register(client, "rejoin_out", "ro@example.com")
+    code = client.post(
+        "/api/rooms",
+        headers={"Authorization": f"Bearer {host}"},
+        json={"team_name": "CSK", "starting_purse": 12000, "min_squad_size": 11,
+              "max_squad_size": 18, "max_overseas": 4, "default_bid_timer": 30},
+    ).json()["code"]
+    client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {guest}"}, json={"team_name": "MI"})
+    manager = client.app.state.auction_manager
+    state = await manager.get_or_load_room(code)
+    host_id = client.get("/api/auth/me", headers={"Authorization": f"Bearer {host}"}).json()["id"]
+    await manager.start_auction(state, host_id)
+
+    back = client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {guest}"}, json={"team_name": "RR"})
+    assert back.status_code == 200, back.text
+    teams = sorted(p["team_name"] for p in back.json()["participants"])
+    assert teams == ["CSK", "MI"]  # kept their own franchise, no new team added
+
+    late = client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {outsider}"}, json={"team_name": "RR"})
+    assert late.status_code == 400
+    manager.shutdown()

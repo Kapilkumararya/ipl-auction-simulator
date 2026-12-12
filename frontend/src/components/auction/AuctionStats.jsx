@@ -22,6 +22,7 @@ export function AuctionStats({ roomState, bidLog }) {
   const [tab, setTab] = useState("upcoming");
   const [pool, setPool] = useState(null);
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const tabRefs = useRef({});
   const latestLogId = bidLog[0]?.id;
 
@@ -44,7 +45,7 @@ export function AuctionStats({ roomState, bidLog }) {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomState.code, latestLogId]);
+  }, [roomState.code, latestLogId, attempt]);
 
   const onBlockId = roomState.current_player?.room_player_id ?? null;
   const participants = roomState.participants;
@@ -130,7 +131,12 @@ export function AuctionStats({ roomState, bidLog }) {
 
       <div className="stats__panel" role="tabpanel" id="stats-panel" aria-labelledby={`stats-tab-${tab}`}>
         {needsPool && error && !pool && (
-          <p className="stats__empty">Couldn't load the player list. It retries after the next lot.</p>
+          <div className="stats__empty">
+            <p>Couldn't load the player list.</p>
+            <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </button>
+          </div>
         )}
         {needsPool && !error && !pool && <StatsSkeleton />}
         {tab === "upcoming" && pool && (
@@ -207,13 +213,13 @@ function UpcomingTab({ sets, currentOrder }) {
   return (
     <>
       <p className="stats__note">The next player is picked at random from the set that's on now.</p>
-      {groups.map((s, i) => (
+      {groups.map((s) => (
         <SetGroup
           key={s.order}
           set={s}
           players={s.upcoming}
           live={s.order === currentOrder}
-          defaultOpen={s.order === currentOrder || (i === 0 && currentOrder == null)}
+          defaultOpen
         />
       ))}
     </>

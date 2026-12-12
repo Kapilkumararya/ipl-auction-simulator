@@ -113,19 +113,13 @@ async def join_room(
     user: User,
     data: JoinRoomRequest,
 ) -> tuple[Room, RoomParticipant]:
-    """Join an existing LOBBY room with a franchise nobody in the room has picked yet."""
-    team_code = normalise_franchise(data.team_name)
+    """Join an existing LOBBY room with a franchise nobody in the room has picked yet,
+    or rejoin a room you are already in (any state) with your own franchise."""
     normalized = code.strip().upper()
     res = await session.execute(select(Room).where(Room.code == normalized))
     room = res.scalar_one_or_none()
     if room is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Room not found")
-
-    if room.status != "LOBBY":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Cannot join room in '{room.status}' state",
-        )
 
     existing_user_res = await session.execute(
         select(RoomParticipant).where(
@@ -133,11 +127,19 @@ async def join_room(
             RoomParticipant.user_id == user.id,
         )
     )
-    if existing_user_res.scalar_one_or_none() is not None:
+    existing = existing_user_res.scalar_one_or_none()
+    if existing is not None:
+        # Rejoin: a team that left (or lost its tab) gets its own franchise back,
+        # in any room state. The team picked on the form is ignored.
+        return room, existing
+
+    if room.status != "LOBBY":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="You have already joined this room",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot join room in '{room.status}' state",
         )
+
+    team_code = normalise_franchise(data.team_name)
 
     existing_team_res = await session.execute(
         select(RoomParticipant).where(
