@@ -129,6 +129,8 @@ class RoomRuntimeState:
     away_tasks: dict[int, asyncio.Task] = field(default_factory=dict)
     # Paused automatically because fewer than two teams were online.
     auto_paused: bool = False
+    # Pending "put the next player up" after a SOLD/UNSOLD result is shown.
+    next_lot_task: asyncio.Task | None = None
 
     def online_team_count(self) -> int:
         return sum(
@@ -151,6 +153,7 @@ class AuctionManager:
         tick_interval_seconds: float = 1.0,
         host_grace_seconds: float | None = None,
         offline_grace_seconds: float | None = None,
+        result_pause_seconds: float | None = None,
     ) -> None:
         self.session_factory = session_factory
         self.tick_interval_seconds = tick_interval_seconds
@@ -158,6 +161,11 @@ class AuctionManager:
             host_grace_seconds
             if host_grace_seconds is not None
             else float(settings.HOST_DISCONNECT_GRACE_SECONDS)
+        )
+        self.result_pause_seconds = (
+            result_pause_seconds
+            if result_pause_seconds is not None
+            else float(settings.RESULT_PAUSE_SECONDS)
         )
         self.offline_grace_seconds = (
             offline_grace_seconds
@@ -176,6 +184,8 @@ class AuctionManager:
             state.timer.cancel()
             if state.host_disconnect_task is not None and not state.host_disconnect_task.done():
                 state.host_disconnect_task.cancel()
+            if state.next_lot_task is not None and not state.next_lot_task.done():
+                state.next_lot_task.cancel()
 
     async def get_or_load_room(self, code: str) -> RoomRuntimeState | None:
         normalized = code.upper()
@@ -623,6 +633,38 @@ class AuctionManager:
         else:
             await self._advance_loop_unlocked(state, outgoing)
 
+    async def _next_lot_after_result_unlocked(
+        self, state: RoomRuntimeState, outgoing: list[dict[str, Any]]
+    ) -> None:
+        """After a SOLD/UNSOLD, put the next player up.
+
+        The result goes out to everyone straight away (the caller broadcasts
+        `outgoing` as soon as the lock is released). The next player follows
+        after RESULT_PAUSE_SECONDS, so the SOLD/UNSOLD moment shows on time and
+        clicks meant for the last player can't land on the next one.
+        """
+        if self.result_pause_seconds <= 0:
+            await self._advance_loop_unlocked(state, outgoing)
+            return
+        if state.next_lot_task is not None and not state.next_lot_task.done():
+            state.next_lot_task.cancel()
+
+        async def _later() -> None:
+            try:
+                await asyncio.sleep(self.result_pause_seconds)
+            except asyncio.CancelledError:
+                return
+            later_out: list[dict[str, Any]] = []
+            async with state.lock:
+                # Paused meanwhile, or a resume already put someone up: nothing to do.
+                if state.status != "IN_PROGRESS" or state.current_player is not None:
+                    return
+                await self._advance_loop_unlocked(state, later_out)
+            for ev in later_out:
+                await self._broadcast(state, ev)
+
+        state.next_lot_task = asyncio.create_task(_later())
+
     async def _fast_forward_if_done_unlocked(
         self, state: RoomRuntimeState, outgoing: list[dict[str, Any]]
     ) -> None:
@@ -639,7 +681,7 @@ class AuctionManager:
         if fast_outcome is not None:
             state.timer.cancel()
             await self._finalize_current_player_unlocked(state, fast_outcome, outgoing)
-            await self._advance_loop_unlocked(state, outgoing)
+            await self._next_lot_after_result_unlocked(state, outgoing)
 
     async def _handle_host_disconnect_grace(
         self,
@@ -891,7 +933,7 @@ class AuctionManager:
             if fast_outcome is not None:
                 state.timer.cancel()
                 await self._finalize_current_player_unlocked(state, fast_outcome, outgoing)
-                await self._advance_loop_unlocked(state, outgoing)
+                await self._next_lot_after_result_unlocked(state, outgoing)
             else:
                 self._start_countdown_unlocked(state)
 
@@ -944,7 +986,7 @@ class AuctionManager:
             if fast_outcome is not None:
                 state.timer.cancel()
                 await self._finalize_current_player_unlocked(state, fast_outcome, outgoing)
-                await self._advance_loop_unlocked(state, outgoing)
+                await self._next_lot_after_result_unlocked(state, outgoing)
 
         for ev in outgoing:
             await self._broadcast(state, ev)
@@ -977,7 +1019,7 @@ class AuctionManager:
                         "SOLD" if state.highest_bidder_participant_id is not None else "UNSOLD"
                     )
                     await self._finalize_current_player_unlocked(state, outcome, outgoing)
-                    await self._advance_loop_unlocked(state, outgoing)
+                    await self._next_lot_after_result_unlocked(state, outgoing)
                     keep_going = False
 
             for ev in outgoing:

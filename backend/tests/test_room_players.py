@@ -200,3 +200,43 @@ async def test_auction_ends_once_no_team_can_buy_anyone(client, db_session_facto
     players = client.get(f"/api/rooms/{code}/players", headers={"Authorization": f"Bearer {tokens[0]}"}).json()
     assert all(p["status"] != "PENDING" for p in players)
     manager.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_result_goes_out_first_and_next_player_follows_after_a_pause(
+    client, db_session_factory, sample_csv_paths
+):
+    import asyncio
+
+    await seed_sample_catalog(db_session_factory, *sample_csv_paths)
+    tokens = [_register(client, f"gap_u{i}", f"gap{i}@example.com") for i in range(2)]
+    me = [client.get("/api/auth/me", headers={"Authorization": f"Bearer {t}"}).json()["id"] for t in tokens]
+    code = client.post(
+        "/api/rooms",
+        headers={"Authorization": f"Bearer {tokens[0]}"},
+        json={"team_name": "CSK", "starting_purse": 12000, "min_squad_size": 11,
+              "max_squad_size": 18, "max_overseas": 4, "default_bid_timer": 30},
+    ).json()["code"]
+    client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {tokens[1]}"}, json={"team_name": "MI"})
+    manager = client.app.state.auction_manager
+    manager.result_pause_seconds = 0.2
+    state = await manager.get_or_load_room(code)
+    ws = [_FakeWS(), _FakeWS()]
+    await manager.connect(code, me[0], ws[0])
+    await manager.connect(code, me[1], ws[1])
+    await manager.start_auction(state, me[0])
+    first = state.current_player.room_player_id
+
+    await manager.place_bid(state, me[0], state.current_player.effective_base_price)
+    await manager.pass_player(state, me[1])
+    # SOLD is out at once; nobody is on the block during the pause.
+    assert ws[1].sent[-1]["type"] == "PLAYER_SOLD"
+    assert state.current_player is None
+    # A late click meant for the sold player can't land on the next one.
+    await manager.pass_player(state, me[1], ws[1])
+    assert ws[1].sent[-1]["type"] == "ERROR"
+
+    await asyncio.sleep(0.35)
+    assert state.current_player is not None and state.current_player.room_player_id != first
+    assert state.passed_participant_ids == set()
+    manager.shutdown()

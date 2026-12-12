@@ -18,6 +18,7 @@ def create_app(
     tick_interval_seconds: float = 1.0,
     host_grace_seconds: float | None = None,
     offline_grace_seconds: float | None = None,
+    result_pause_seconds: float | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI modular monolith application."""
 
@@ -28,6 +29,7 @@ def create_app(
             tick_interval_seconds=tick_interval_seconds,
             host_grace_seconds=host_grace_seconds,
             offline_grace_seconds=offline_grace_seconds,
+            result_pause_seconds=result_pause_seconds,
         )
         try:
             yield

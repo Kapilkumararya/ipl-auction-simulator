@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     # A team offline this long stops holding up a lot: it no longer counts as a
     # possible bidder, so a player is sold or unsold as soon as everyone online is done.
     OFFLINE_GRACE_SECONDS: int = 5
+    # Gap between a SOLD/UNSOLD result and the next player, so the result shows
+    # on every screen first and late clicks can't land on the next player.
+    RESULT_PAUSE_SECONDS: float = 2.0
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
