@@ -17,6 +17,7 @@ import {
 import { AuctionStats } from "../components/auction/AuctionStats";
 import { BidFeed } from "../components/auction/BidFeed";
 import { ResultsView } from "../components/auction/ResultsView";
+import { MatchSim } from "../components/matchsim/MatchSim";
 import { SoldMoment } from "../components/auction/SoldMoment";
 import { TeamsList } from "../components/auction/TeamsList";
 import {
@@ -224,6 +225,7 @@ export function LiveAuctionPage({
   if (isCompleted) {
     return (
       <>
+        <MatchSim roomCode={roomState.code} />
         <ResultsView roomState={roomState} onGoToMyTeams={onGoToMyTeams} onLeaveRoom={onLeaveRoom} />
         <Toast message={errorMsg} onClose={clearError} />
       </>
