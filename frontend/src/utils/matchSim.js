@@ -1,10 +1,10 @@
 /**
- * Match Sim scoring, mirrored from backend app/modules/matchsim/scoring.py so the
- * XI picker can preview the team overall. The server's numbers are final.
+ * Match Sim slot phases, mirrored from backend app/modules/matchsim/scoring.py so
+ * the XI picker can label each slot. Scores are computed on the server only and
+ * revealed after every XI is locked in; the client never sees player ratings.
  *
  * Batters and keepers: No. 1-3 use bat_pp, No. 4-5 bat_mid, No. 6-11 bat_death.
  * All-rounders and bowlers use their player overall (ovr).
- * Team overall = average over 11 slots; an empty slot counts as 0.
  */
 export const XI_SIZE = 11;
 
@@ -25,20 +25,6 @@ export function phaseFor(role, position) {
   if (position <= 3) return "PP";
   if (position <= 5) return "MID";
   return "DEATH";
-}
-
-const PHASE_KEY = { PP: "bat_pp", MID: "bat_mid", DEATH: "bat_death" };
-
-export function slotRating(player, position) {
-  if (!player) return 0;
-  const phase = phaseFor(player.role, position);
-  const value = phase === "OVR" ? player.ovr : player[PHASE_KEY[phase]] ?? player.ovr;
-  return typeof value === "number" ? value : 0;
-}
-
-export function teamOverall(ratings) {
-  const sum = ratings.reduce((a, b) => a + b, 0);
-  return Math.round((sum / XI_SIZE) * 100) / 100;
 }
 
 export function formatScore(score) {

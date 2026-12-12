@@ -2,15 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Lock, Plus, X } from "lucide-react";
 import { Button } from "../ui/Button";
 import { RoleBadge } from "../ui/RoleBadge";
-import {
-  BATTING_ZONES,
-  PHASE_LABEL,
-  formatScore,
-  isBattingRole,
-  phaseFor,
-  slotRating,
-  teamOverall,
-} from "../../utils/matchSim";
+import { BATTING_ZONES, PHASE_LABEL, phaseFor } from "../../utils/matchSim";
 
 const ROLE_ORDER = { WK: 0, BAT: 1, AR: 2, BOWL: 3 };
 
@@ -26,25 +18,10 @@ function zoneFor(position) {
   return BATTING_ZONES.find((z) => position >= z.from && position <= z.to);
 }
 
-function StatLine({ player }) {
-  if (isBattingRole(player.role)) {
-    return (
-      <span className="xi-stats tabular">
-        <span>PP {player.bat_pp ?? "–"}</span>
-        <span>MID {player.bat_mid ?? "–"}</span>
-        <span>DTH {player.bat_death ?? "–"}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="xi-stats tabular">
-      <span>OVR {player.ovr ?? "–"}</span>
-    </span>
-  );
-}
-
 /**
  * Pick a playing XI from your bought players and set the batting order.
+ * Picked blind: no player ratings or team overall are shown (or even sent by
+ * the server) until every team has locked in.
  * No drag and drop: tap Add to fill the selected (or first empty) slot, and
  * move players with the arrow buttons, so it works by thumb and by keyboard.
  */
@@ -58,10 +35,8 @@ export function XiBuilder({ squad, required, savedLineup, saving, error, onSubmi
   const filled = picked.size;
   const bench = [...squad]
     .filter((p) => !picked.has(p.room_player_id))
-    .sort((a, b) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) || (b.ovr ?? 0) - (a.ovr ?? 0));
+    .sort((a, b) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) || a.name.localeCompare(b.name));
 
-  const ratings = Array.from({ length: 11 }, (_, i) => slotRating(byId[slots[i]], i + 1));
-  const projected = teamOverall(ratings);
   const overseas = slots.filter((id) => id && byId[id]?.is_overseas).length;
 
   function add(player) {
@@ -111,7 +86,7 @@ export function XiBuilder({ squad, required, savedLineup, saving, error, onSubmi
           </div>
           {required < 11 && (
             <p className="xi__note">
-              You bought {required} players, so all of them play. The other {11 - required} slots score 0.
+              You bought {required} players, so all of them play. The other {11 - required} slots count as empty.
             </p>
           )}
           <ol className="xi-slots">
@@ -144,9 +119,6 @@ export function XiBuilder({ squad, required, savedLineup, saving, error, onSubmi
                             {player.is_overseas && <span className="xi-os">OS</span>}
                             <span className={`xi-phase xi-phase--${phase}`}>{PHASE_LABEL[phase]}</span>
                           </span>
-                        </span>
-                        <span className="xi-slot__rating tabular" aria-label={`Rating ${ratings[i]}`}>
-                          {ratings[i]}
                         </span>
                         <span className="xi-slot__tools">
                           <button
@@ -212,7 +184,6 @@ export function XiBuilder({ squad, required, savedLineup, saving, error, onSubmi
                     <span className="xi-slot__meta">
                       <RoleBadge role={p.role} size="sm" />
                       {p.is_overseas && <span className="xi-os">OS</span>}
-                      <StatLine player={p} />
                     </span>
                   </span>
                   <Button
@@ -235,7 +206,7 @@ export function XiBuilder({ squad, required, savedLineup, saving, error, onSubmi
       <div className="xi-bar">
         <div className="xi-bar__score">
           <span className="eyebrow">Team overall</span>
-          <span className="xi-bar__value tabular">{formatScore(projected)}</span>
+          <span className="xi-bar__hidden">Revealed when every XI is in</span>
         </div>
         {error && (
           <p className="field__error xi-bar__error" role="alert">

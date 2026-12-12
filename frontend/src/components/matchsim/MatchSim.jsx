@@ -64,7 +64,6 @@ function LineupList({ lineup }) {
           <span className="sim-lineup__name">{s.name ?? "Empty slot"}</span>
           {s.role && <RoleBadge role={s.role} size="sm" />}
           {s.phase && <span className={`xi-phase xi-phase--${s.phase}`}>{PHASE_LABEL[s.phase]}</span>}
-          <span className="sim-lineup__rating tabular">{s.rating}</span>
         </li>
       ))}
     </ol>
@@ -252,8 +251,9 @@ export function MatchSim({ roomCode }) {
         </h2>
         {state.status !== "DONE" && (
           <p className="sim__lede">
-            Batters and keepers at No. 1–3 are rated on powerplay, No. 4–5 on middle overs and No. 6–11 on
-            death overs. All-rounders and bowlers count their overall. Highest average across the XI wins.
+            Batters and keepers at No. 1–3 are judged on powerplay, No. 4–5 on middle overs and No. 6–11 on
+            death overs. All-rounders and bowlers count their overall. Ratings stay hidden; every team's
+            overall is revealed once all XIs are locked in, and the highest wins.
           </p>
         )}
       </div>
