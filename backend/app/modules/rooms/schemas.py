@@ -70,6 +70,8 @@ class CurrentPlayerOut(BaseModel):
     set_order: int
     set_name: str
     effective_base_price: int
+    ovr: int | None = None
+    batting_position: str | None = None
     sim_stats: dict[str, Any] | None = None
 
 

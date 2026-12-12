@@ -200,6 +200,29 @@ export function LiveAuctionPage({
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
                       <span className={`role-badge role-${player.role}`}>{player.role}</span>
+                      {player.ovr != null && (
+                        <span
+                          className="role-badge"
+                          style={{
+                            background: "rgba(245, 158, 11, 0.18)",
+                            color: "#fcd34d",
+                          }}
+                        >
+                          OVR {player.ovr}
+                        </span>
+                      )}
+                      {player.batting_position && (
+                        <span
+                          className="role-badge"
+                          style={{
+                            background: "rgba(56, 189, 248, 0.14)",
+                            color: "#bae6fd",
+                            textTransform: "capitalize",
+                          }}
+                        >
+                          {player.batting_position}
+                        </span>
+                      )}
                       <span
                         className="role-badge"
                         style={{

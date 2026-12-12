@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   server: {
+    host: true,
     port: 5173,
     proxy: {
       "/api": {
@@ -14,6 +15,11 @@ export default defineConfig({
         target: "ws://127.0.0.1:8000",
         ws: true,
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on("proxyReqWs", (_proxyReq, _req, socket) => {
+            socket.on("error", () => {});
+          });
+        },
       },
     },
   },
