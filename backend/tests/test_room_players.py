@@ -115,3 +115,51 @@ async def test_left_team_can_rejoin_a_running_auction(client, db_session_factory
     late = client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {outsider}"}, json={"team_name": "RR"})
     assert late.status_code == 400
     manager.shutdown()
+
+
+class _FakeWS:
+    def __init__(self):
+        self.sent = []
+
+    async def send_json(self, msg):
+        self.sent.append(msg)
+
+
+@pytest.mark.asyncio
+async def test_bidding_pauses_when_only_one_team_is_online(client, db_session_factory, sample_csv_paths):
+    await seed_sample_catalog(db_session_factory, *sample_csv_paths)
+    tokens = [_register(client, f"solo_u{i}", f"solo{i}@example.com") for i in range(2)]
+    me = [client.get("/api/auth/me", headers={"Authorization": f"Bearer {t}"}).json()["id"] for t in tokens]
+    code = client.post(
+        "/api/rooms",
+        headers={"Authorization": f"Bearer {tokens[0]}"},
+        json={"team_name": "CSK", "starting_purse": 12000, "min_squad_size": 11,
+              "max_squad_size": 18, "max_overseas": 4, "default_bid_timer": 30},
+    ).json()["code"]
+    client.post(f"/api/rooms/{code}/join", headers={"Authorization": f"Bearer {tokens[1]}"}, json={"team_name": "MI"})
+
+    manager = client.app.state.auction_manager
+    state = await manager.get_or_load_room(code)
+    host_ws, guest_ws = _FakeWS(), _FakeWS()
+    await manager.connect(code, me[0], host_ws)
+    await manager.connect(code, me[1], guest_ws)
+    await manager.start_auction(state, me[0])
+    lot = state.current_player.room_player_id
+
+    # MI drops; after the grace, only CSK is online, so bidding stops.
+    await manager.disconnect(code, me[1], guest_ws)
+    await manager._handle_offline_grace(state, me[1])
+    assert state.status == "PAUSED" and state.auto_paused
+    assert state.current_player.room_player_id == lot  # the lot is kept, not sold
+    paused = [m for m in host_ws.sent if m.get("type") == "AUCTION_PAUSED"]
+    assert paused and "Only one team" in paused[-1]["reason"]
+
+    # The host can't force a resume alone.
+    await manager.toggle_pause_resume(state, me[0], host_ws)
+    assert state.status == "PAUSED"
+
+    # MI comes back: bidding resumes on its own, same lot.
+    await manager.connect(code, me[1], _FakeWS())
+    assert state.status == "IN_PROGRESS" and not state.auto_paused
+    assert state.current_player.room_player_id == lot
+    manager.shutdown()

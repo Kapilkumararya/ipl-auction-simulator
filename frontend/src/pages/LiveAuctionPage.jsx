@@ -314,7 +314,11 @@ export function LiveAuctionPage({
       {isPaused && (
         <StatusBanner tone="warn" icon={Pause}>
           {bannerMsg || "Auction paused"}
-          {isHost ? " · Press Resume to continue." : " · Waiting for the host to resume."}
+          {bannerMsg?.startsWith("Only one team")
+            ? "."
+            : isHost
+              ? " · Press Resume to continue."
+              : " · Waiting for the host to resume."}
         </StatusBanner>
       )}
       {!isPaused && bannerMsg && (
