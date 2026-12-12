@@ -35,6 +35,9 @@ IMPORTANT: uvicorn does not auto-reload. After pulling main, stop the backend an
 - A team offline for 5s (OFFLINE_GRACE_SECONDS) is skipped when deciding a lot, but isn't marked as passed, so it can bid again when back.
 - If only one team is online, the auction pauses automatically ("Only one team is online…"). It resumes on its own when a second team reconnects, and the host can't force a resume alone.
 - The auction ends as soon as no team can buy any remaining player (squads full, or purse/overseas slots used up). Everyone left is marked unsold in one go and squads are saved.
+- After a SOLD/UNSOLD the result is sent at once and the next player follows 2s later (RESULT_PAUSE_SECONDS), so the result animation shows on time and late clicks can't hit the next player.
+- Bid/Pass: each press counts once per player and amount; presses in the first 0.4s of a new player are ignored.
+- Player bat/bowl stats are hidden during the auction.
 - If the host disconnects for 30s, host passes to the next connected team and the auction pauses.
 - Rejoin: a team that leaves can come back any time. The lobby shows a "Rejoin as XXX" banner, and typing the room code also offers Rejoin. Rejoin goes straight into the room; the socket accepts any team already in the room.
 
@@ -62,7 +65,9 @@ IMPORTANT: uvicorn does not auto-reload. After pulling main, stop the backend an
 - PR 5: offline teams no longer block lots, rejoin, all upcoming sets shown.
 - PR 6: rejoin without join call, stats fallback, squads sorted by role, auto-pause when only one team is online, this file.
 - PR 8: Match Sim (playing XI, batting order, team overall, winner reveal).
+- Deploying frontend and backend separately: set VITE_API_BASE_URL and VITE_WS_BASE_URL at frontend build time, and add the frontend origin to CORS_ORIGINS in the backend config.
 - PR 7: auction ends cleanly once squads are full (it used to freeze while it auto-unsold hundreds of players one by one).
+- PR 9: result shown instantly + 2s gap before next player, repeat Bid/Pass presses ignored, stats hidden while bidding.
 
 ## Not done yet / ideas
 - Connection dot in the navbar. Optional sounds (muted by default). A ball-by-ball match simulation could build on the Match Sim lineups.

@@ -27,7 +27,6 @@ import {
   Drawer,
   MoneyText,
   RoleBadge,
-  StatBar,
   StatusBanner,
   TeamChip,
   Timer,
@@ -36,7 +35,9 @@ import {
 import { formatLakhs } from "../utils/currency";
 import { teamColor } from "../utils/teams";
 
-const MOMENT_MS = 2200;
+// Matches the server's 2s gap between a result and the next player.
+const MOMENT_MS = 2000;
+const NEW_LOT_GUARD_MS = 400;
 
 function initials(name) {
   const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -193,14 +194,40 @@ export function LiveAuctionPage({
 
   useEffect(() => () => clearTimeout(momentTimerRef.current), []);
 
+  // Each click counts once, and only for the player it was meant for. Extra
+  // presses (button or key) on the same player and amount are dropped, and
+  // presses in the first moment after a new player appears are ignored, so a
+  // burst of clicks can't spill over onto the next player. The eligibility
+  // conditions above are unchanged; this only filters repeats.
+  const lotId = player?.room_player_id ?? null;
+  const lotSeenRef = useRef({ id: null, at: 0 });
+  if (lotSeenRef.current.id !== lotId) lotSeenRef.current = { id: lotId, at: Date.now() };
+  const sentRef = useRef({ bidKey: null, passLot: null });
+  useEffect(() => {
+    if (errorMsg) sentRef.current.bidKey = null; // a rejected bid can be retried
+  }, [errorMsg]);
+  const justArrived = () => Date.now() - lotSeenRef.current.at < NEW_LOT_GUARD_MS;
+
+  function sendBid() {
+    if (lotId == null || requiredNextBid == null || justArrived()) return;
+    const key = `${lotId}:${requiredNextBid}`;
+    if (sentRef.current.bidKey === key) return;
+    sentRef.current.bidKey = key;
+    onPlaceBid(requiredNextBid);
+  }
+  function sendPass() {
+    if (lotId == null || justArrived() || sentRef.current.passLot === lotId) return;
+    sentRef.current.passLot = lotId;
+    onPassPlayer();
+  }
+
   // Keyboard: B to bid, P to pass (not while typing or with a dialog open).
   const bidRef = useRef(null);
   bidRef.current = {
     bidDisabledReason,
     passDisabled,
-    requiredNextBid,
-    onPlaceBid,
-    onPassPlayer,
+    sendBid,
+    sendPass,
     dialogOpen: teamsOpen || statsOpen,
   };
   useEffect(() => {
@@ -212,10 +239,10 @@ export function LiveAuctionPage({
       const key = e.key.toLowerCase();
       if (key === "b" && !s.bidDisabledReason) {
         e.preventDefault();
-        s.onPlaceBid(s.requiredNextBid);
+        s.sendBid();
       } else if (key === "p" && !s.passDisabled) {
         e.preventDefault();
-        s.onPassPlayer();
+        s.sendPass();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -237,8 +264,6 @@ export function LiveAuctionPage({
     : null;
   const reason = reasonStyle(bidDisabledReason);
   const lastResult = bidLog.find((item) => item.tone === "sold" || item.tone === "unsold");
-  const stats = player?.sim_stats;
-  const hasStats = stats && (stats.bat != null || stats.bowl != null);
   const timerRemaining = roomState.timer_remaining ?? 0;
   const timerNote =
     player && !isPaused && (timerRemaining === 10 || timerRemaining === 4)
@@ -352,12 +377,6 @@ export function LiveAuctionPage({
                         <span className="eyebrow stage__base-label">Base price</span>
                         <MoneyText lakhs={player.effective_base_price} size="lg" />
                       </div>
-                      {hasStats && (
-                        <>
-                          <StatBar label="BAT" value={stats.bat} />
-                          <StatBar label="BOWL" value={stats.bowl} />
-                        </>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -412,7 +431,7 @@ export function LiveAuctionPage({
                   icon={Gavel}
                   disabled={Boolean(bidDisabledReason)}
                   aria-describedby="bid-reason"
-                  onClick={() => onPlaceBid(requiredNextBid)}
+                  onClick={sendBid}
                 >
                   {requiredNextBid != null ? `Bid ${formatLakhs(requiredNextBid)}` : "Bid"}
                 </Button>
@@ -422,7 +441,7 @@ export function LiveAuctionPage({
                   block
                   icon={SkipForward}
                   disabled={passDisabled}
-                  onClick={onPassPlayer}
+                  onClick={sendPass}
                 >
                   {hasPassed ? "Passed" : "Pass"}
                 </Button>
