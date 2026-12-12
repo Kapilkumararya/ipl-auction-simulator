@@ -1,10 +1,10 @@
 import asyncio
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Callable, Literal
 
-from fastapi import WebSocket
+from fastapi import HTTPException, WebSocket
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
@@ -282,6 +282,64 @@ class AuctionManager:
                 state.participants_by_user[participant.user_id] = participant.id
             snapshot = await self._build_snapshot_unlocked(state)
         await self._broadcast(state, {"type": "ROOM_SNAPSHOT", "data": snapshot})
+
+    async def update_rules(self, code: str, user_id: int, new_rules: dict[str, int]) -> dict[str, Any]:
+        """Host-only, LOBBY-only: persist new room rules, reset every purse, broadcast a snapshot.
+
+        Ranges are checked by the caller (rooms/rules.py); this enforces who and when.
+        """
+        state = await self.get_or_load_room(code)
+        if state is None:
+            raise HTTPException(status_code=404, detail="Room not found")
+        async with state.lock:
+            if user_id != state.host_user_id:
+                raise HTTPException(status_code=403, detail="Only the host can change the room rules")
+            if state.status != "LOBBY":
+                raise HTTPException(
+                    status_code=409, detail="Rules are locked once the auction has started"
+                )
+
+            old_default_timer = state.rules.default_bid_timer
+            async with self.session_factory() as session:
+                room = await session.get(Room, state.room_id)
+                if room is None:
+                    raise HTTPException(status_code=404, detail="Room not found")
+                room.starting_purse = new_rules["starting_purse"]
+                room.min_squad_size = new_rules["min_squad_size"]
+                room.max_squad_size = new_rules["max_squad_size"]
+                room.max_overseas = new_rules["max_overseas"]
+                room.default_bid_timer = new_rules["default_bid_timer"]
+                parts_res = await session.execute(
+                    select(RoomParticipant).where(RoomParticipant.room_id == state.room_id)
+                )
+                for p in parts_res.scalars().all():
+                    p.remaining_purse = new_rules["starting_purse"]
+
+                sets_res = await session.execute(select(AuctionSet))
+                own_timer_sets = {
+                    s.name for s in sets_res.scalars().all() if s.bid_timer_seconds
+                }
+                await session.commit()
+
+            state.rules = replace(
+                state.rules,
+                starting_purse=new_rules["starting_purse"],
+                min_squad_size=new_rules["min_squad_size"],
+                max_squad_size=new_rules["max_squad_size"],
+                max_overseas=new_rules["max_overseas"],
+                default_bid_timer=new_rules["default_bid_timer"],
+            )
+            for order, name in state.set_names.items():
+                if name not in own_timer_sets:
+                    state.set_timers[order] = new_rules["default_bid_timer"]
+            if state.current_set_timer_seconds == old_default_timer:
+                state.current_set_timer_seconds = new_rules["default_bid_timer"]
+            for p in state.participants.values():
+                p.remaining_purse = new_rules["starting_purse"]
+
+            snapshot = await self._build_snapshot_unlocked(state)
+        await self._broadcast(state, {"type": "ROOM_SNAPSHOT", "data": snapshot})
+        return snapshot
 
     async def build_snapshot(self, code: str) -> dict[str, Any] | None:
         state = await self.get_or_load_room(code)
@@ -571,6 +629,12 @@ class AuctionManager:
                 return
             if state.status != "LOBBY":
                 await self._send_error(websocket, f"Cannot start auction from status '{state.status}'")
+                return
+            if len(state.participants) < settings.MIN_TEAMS_TO_START:
+                await self._send_error(
+                    websocket,
+                    f"At least {settings.MIN_TEAMS_TO_START} teams must join before the auction can start",
+                )
                 return
 
             state.status = "IN_PROGRESS"

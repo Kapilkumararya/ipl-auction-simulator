@@ -386,6 +386,8 @@ h3 {
 }
 
 .field__help { font-size: 0.8rem; color: var(--text-muted); }
+.field__help--error { color: #ffc9cb; font-weight: 700; }
+.field input.is-invalid { border-bottom-color: var(--danger); }
 
 .field__error {
   margin: 0;
@@ -2196,3 +2198,10 @@ h3 {
 }
 
 .actions__reason--good { color: var(--live); }
+
+.rules__note { margin: var(--space-3) 0 0; }
+
+.waiting__rules-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); font-size: 0.85rem; }
+.waiting__rules-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.ui-modal .rules__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ui-modal .rules__grid .field { grid-column: auto; }

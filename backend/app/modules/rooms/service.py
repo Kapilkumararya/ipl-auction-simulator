@@ -9,6 +9,8 @@ from sqlalchemy.orm import selectinload
 from app.modules.auth.models import User
 from app.modules.players.models import Player
 from app.modules.rooms.models import Room, RoomParticipant, RoomPlayer
+from app.core.config import settings
+from app.modules.rooms.rules import check_room_rules, normalise_franchise
 from app.modules.rooms.schemas import CreateRoomRequest, JoinRoomRequest
 
 ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -32,6 +34,8 @@ async def create_room(
     data: CreateRoomRequest,
 ) -> Room:
     """Create a new auction room, enroll the host, and snapshot all catalog players."""
+    host_team = normalise_franchise(data.team_name)
+
     catalog_res = await session.execute(
         select(Player).options(selectinload(Player.auction_set))
     )
@@ -47,15 +51,14 @@ async def create_room(
         for p in catalog_players
     ]
     lowest_base = min(effective_prices)
-    min_required_purse = data.min_squad_size * lowest_base
-    if data.starting_purse < min_required_purse:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"starting_purse ({data.starting_purse}L) must be at least "
-                f"min_squad_size * lowest_set_base_price ({min_required_purse}L)"
-            ),
-        )
+    check_room_rules(
+        starting_purse=data.starting_purse,
+        min_squad_size=data.min_squad_size,
+        max_squad_size=data.max_squad_size,
+        max_overseas=data.max_overseas,
+        default_bid_timer=data.default_bid_timer,
+        lowest_base_price=lowest_base,
+    )
 
     code = await _generate_unique_room_code(session)
     room = Room(
@@ -75,7 +78,7 @@ async def create_room(
     host_participant = RoomParticipant(
         room_id=room.id,
         user_id=host_user.id,
-        team_name=data.team_name,
+        team_name=host_team,
         remaining_purse=data.starting_purse,
         players_bought_count=0,
         overseas_bought_count=0,
@@ -110,7 +113,8 @@ async def join_room(
     user: User,
     data: JoinRoomRequest,
 ) -> tuple[Room, RoomParticipant]:
-    """Join an existing LOBBY room with a unique team name."""
+    """Join an existing LOBBY room with a franchise nobody in the room has picked yet."""
+    team_code = normalise_franchise(data.team_name)
     normalized = code.strip().upper()
     res = await session.execute(select(Room).where(Room.code == normalized))
     room = res.scalar_one_or_none()
@@ -138,19 +142,28 @@ async def join_room(
     existing_team_res = await session.execute(
         select(RoomParticipant).where(
             RoomParticipant.room_id == room.id,
-            func.lower(RoomParticipant.team_name) == data.team_name.lower(),
+            func.lower(RoomParticipant.team_name) == team_code.lower(),
         )
     )
     if existing_team_res.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Team name '{data.team_name}' is already taken in this room",
+            detail=f"Team name '{team_code}' is already taken in this room",
+        )
+
+    count_res = await session.execute(
+        select(func.count(RoomParticipant.id)).where(RoomParticipant.room_id == room.id)
+    )
+    if int(count_res.scalar_one()) >= settings.MAX_TEAMS_PER_ROOM:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"This room is full ({settings.MAX_TEAMS_PER_ROOM} teams).",
         )
 
     participant = RoomParticipant(
         room_id=room.id,
         user_id=user.id,
-        team_name=data.team_name,
+        team_name=team_code,
         remaining_purse=room.starting_purse,
         players_bought_count=0,
         overseas_bought_count=0,

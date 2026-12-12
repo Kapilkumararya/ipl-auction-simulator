@@ -45,11 +45,11 @@ async def test_auth_and_room_lifecycle_with_catalog_isolation(
         "/api/rooms",
         headers={"Authorization": f"Bearer {u1['access_token']}"},
         json={
-            "team_name": "Mumbai Indians",
+            "team_name": "MI",
             "starting_purse": 5000,
-            "min_squad_size": 2,
-            "max_squad_size": 5,
-            "max_overseas": 2,
+            "min_squad_size": 11,
+            "max_squad_size": 15,
+            "max_overseas": 4,
             "default_bid_timer": 10,
         },
     )
@@ -65,7 +65,7 @@ async def test_auth_and_room_lifecycle_with_catalog_isolation(
     dup_join = client.post(
         f"/api/rooms/{code}/join",
         headers={"Authorization": f"Bearer {u2['access_token']}"},
-        json={"team_name": "mumbai indians"},
+        json={"team_name": "mi"},
     )
     assert dup_join.status_code == 409
 
@@ -73,7 +73,7 @@ async def test_auth_and_room_lifecycle_with_catalog_isolation(
     join_res = client.post(
         f"/api/rooms/{code}/join",
         headers={"Authorization": f"Bearer {u2['access_token']}"},
-        json={"team_name": "Chennai Super Kings"},
+        json={"team_name": "CSK"},
     )
     assert join_res.status_code == 200, join_res.text
     joined_state = join_res.json()
