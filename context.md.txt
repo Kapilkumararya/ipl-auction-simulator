@@ -21,7 +21,7 @@ A real-time multiplayer IPL-style auction game. Up to 10 friends each pick a fra
 1. `docker compose up -d` (PostgreSQL 16)
 2. In backend/: create a venv, `pip install -r requirements.txt`, `alembic upgrade head`, load the catalog with the csv_loader, then `uvicorn app.main:app --workers 1 --host 0.0.0.0 --port 8000`
 3. In frontend/: `npm install`, then `npm run dev`, then open http://localhost:5173
-4. Tests: in backend/ run `python -m pytest` (30 tests as of PR 6).
+4. Tests: in backend/ run `python -m pytest` (31 tests as of PR 7).
 IMPORTANT: uvicorn does not auto-reload. After pulling main, stop the backend and start it again, or new endpoints and fixes won't be live. This caused the "Couldn't load the player list" and "Cannot join room in IN_PROGRESS state" reports.
 
 ## Game rules (backend core/config.py, frontend utils/roomRules.js)
@@ -33,6 +33,7 @@ IMPORTANT: uvicorn does not auto-reload. After pulling main, stop the backend an
 - A lot ends straight away when no other team can bid, i.e. everyone else has passed, can't afford it, or is full.
 - A team offline for 5s (OFFLINE_GRACE_SECONDS) is skipped when deciding a lot, but isn't marked as passed, so it can bid again when back.
 - If only one team is online, the auction pauses automatically ("Only one team is online…"). It resumes on its own when a second team reconnects, and the host can't force a resume alone.
+- The auction ends as soon as no team can buy any remaining player (squads full, or purse/overseas slots used up). Everyone left is marked unsold in one go and squads are saved.
 - If the host disconnects for 30s, host passes to the next connected team and the auction pauses.
 - Rejoin: a team that leaves can come back any time. The lobby shows a "Rejoin as XXX" banner, and typing the room code also offers Rejoin. Rejoin goes straight into the room; the socket accepts any team already in the room.
 
@@ -54,6 +55,7 @@ IMPORTANT: uvicorn does not auto-reload. After pulling main, stop the backend an
 - PR 4: timer fix, SOLD/UNSOLD fix, Auction Stats + players endpoint, smoother animations.
 - PR 5: offline teams no longer block lots, rejoin, all upcoming sets shown.
 - PR 6: rejoin without join call, stats fallback, squads sorted by role, auto-pause when only one team is online, this file.
+- PR 7: auction ends cleanly once squads are full (it used to freeze while it auto-unsold hundreds of players one by one).
 
 ## Not done yet / ideas
 - Connection dot in the navbar. Optional sounds (muted by default). Match Simulator.
