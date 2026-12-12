@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { roomsApi } from "../../api/client";
 import { getRoomPlayers } from "../../api/roomPlayers";
 import { MoneyText } from "../ui/MoneyText";
 import { RoleBadge } from "../ui/RoleBadge";
@@ -23,6 +24,9 @@ export function AuctionStats({ roomState, bidLog }) {
   const [pool, setPool] = useState(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Set counts from GET /state, used when the player list can't be loaded
+  // (for example a backend that hasn't been restarted since the endpoint was added).
+  const [fallbackSets, setFallbackSets] = useState(null);
   const tabRefs = useRef({});
   const latestLogId = bidLog[0]?.id;
 
@@ -36,7 +40,14 @@ export function AuctionStats({ roomState, bidLog }) {
             setPool(rows);
             setError(false);
           })
-          .catch(() => !cancelled && setError(true));
+          .catch(() => {
+            if (cancelled) return;
+            setError(true);
+            roomsApi
+              .getState(roomState.code)
+              .then((s) => !cancelled && setFallbackSets(s.set_progress ?? []))
+              .catch(() => {});
+          });
       },
       pool ? 300 : 0
     );
@@ -85,10 +96,12 @@ export function AuctionStats({ roomState, bidLog }) {
 
   const upcomingCount = sets.reduce((n, s) => n + s.upcoming.length, 0);
   const unsoldCount = sets.reduce((n, s) => n + s.unsold.length, 0);
+  const fbPending = fallbackSets?.reduce((n, s) => n + s.pending, 0);
+  const fbUnsold = fallbackSets?.reduce((n, s) => n + s.unsold, 0);
   const counts = {
-    upcoming: pool ? upcomingCount : "…",
+    upcoming: pool ? upcomingCount : fallbackSets ? Math.max(0, fbPending - (onBlockId ? 1 : 0)) : "…",
     sold: sold.length,
-    unsold: pool ? unsoldCount : "…",
+    unsold: pool ? unsoldCount : fallbackSets ? fbUnsold : "…",
     board: participants.length,
   };
 
@@ -130,7 +143,10 @@ export function AuctionStats({ roomState, bidLog }) {
       </div>
 
       <div className="stats__panel" role="tabpanel" id="stats-panel" aria-labelledby={`stats-tab-${tab}`}>
-        {needsPool && error && !pool && (
+        {needsPool && error && !pool && fallbackSets && (
+          <CountsOnly sets={fallbackSets} tab={tab} currentOrder={roomState.current_set_order} onRetry={() => setAttempt((n) => n + 1)} />
+        )}
+        {needsPool && error && !pool && !fallbackSets && (
           <div className="stats__empty">
             <p>Couldn't load the player list.</p>
             <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setAttempt((n) => n + 1)}>
@@ -147,6 +163,35 @@ export function AuctionStats({ roomState, bidLog }) {
         {tab === "board" && <BoardTab rows={board} roomState={roomState} />}
       </div>
     </div>
+  );
+}
+
+function CountsOnly({ sets, tab, currentOrder, onRetry }) {
+  const rows = sets.filter((s) => (tab === "unsold" ? s.unsold > 0 : s.pending > 0));
+  return (
+    <>
+      <div className="stats__warn">
+        <span>Player names need the latest backend. Restart the server, then</span>
+        <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+      {rows.length === 0 && <p className="stats__empty">Nothing here yet.</p>}
+      {rows.map((s) => (
+        <section key={s.set_order} className={`pset ${s.set_order === currentOrder ? "is-live" : ""}`}>
+          <div className="pset__head pset__head--static">
+            <span className="pset__no tabular">{String(s.set_order).padStart(2, "0")}</span>
+            <span className="pset__title">
+              <span className="pset__name">{s.set_name}</span>
+              <span className="pset__sub">
+                {tab === "unsold" ? `${s.unsold} unsold` : `${s.pending} left · ${s.sold} sold · ${s.unsold} unsold`}
+              </span>
+            </span>
+            {s.set_order === currentOrder && <span className="pset__live">On now</span>}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }
 

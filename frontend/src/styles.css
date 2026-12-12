@@ -2438,3 +2438,6 @@ h3 {
 .rejoin__text { display: grid; gap: 4px; }
 .rejoin__text strong { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.03em; text-transform: uppercase; }
 .stats__empty .ui-btn { margin-top: var(--space-2); }
+.stats__warn { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--warn-soft); border-left: 4px solid var(--warn); font-size: 0.85rem; }
+.pset__head--static { cursor: default; grid-template-columns: auto minmax(0, 1fr) auto; }
+.pset__head--static:hover { background: none; }
