@@ -1,0 +1,467 @@
+name,role,overseas,bat_ovr,bat_pp,bat_mid,bat_death,bowl_ovr,bowl_pp,bowl_mid,bowl_death,ovr,player_id,country,game_set_no,game_set,game_order,base_price,batting_position
+Virat Kohli,BA,F,94,92,92,86,31,30,30,31,94,IPL27_447,India,1,M1,1,2cr,opener
+Rohit Sharma,BA,F,87,81,83,78,30,30,30,30,87,IPL27_384,India,1,M1,2,2cr,opener
+Jasprit Bumrah,B,F,40,30,31,39,97,89,95,98,97,IPL27_378,India,1,M1,3,2cr,
+Hardik Pandya,AR,F,99,84,99,98,78,75,78,85,90,IPL27_394,India,1,M1,4,2cr,finisher
+Suryakumar Yadav,BA,F,94,94,94,94,30,30,30,30,94,IPL27_388,India,1,M1,5,2cr,middle order
+Rashid Khan,B,T,30,30,30,30,92,92,92,92,92,IPL27_335,Afghanistan,1,M1,6,2cr,
+Heinrich Klaasen,WK,T,95,77,95,89,31,30,31,30,95,IPL27_454,South Africa,1,M1,7,2cr,middle order
+Shubman Gill,BA,F,92,90,91,76,30,30,30,30,92,IPL27_337,India,1,M1,8,2cr,opener
+Nicholas Pooran,WK,T,94,90,91,91,30,30,30,30,94,IPL27_371,West Indies,1,M1,9,2cr,middle order
+Jos Buttler,WK,T,91,89,89,83,30,30,30,30,91,IPL27_325,England,2,M2,10,2cr,opener
+KL Rahul,WK,F,88,87,87,78,30,30,30,30,88,IPL27_306,India,2,M2,11,2cr,opener
+Sanju Samson,WK,F,90,83,89,82,30,30,30,30,90,IPL27_297,India,2,M2,12,2cr,middle order
+Rishabh Pant,WK,F,86,77,84,83,30,30,30,30,86,IPL27_312,India,2,M2,13,2cr,middle order
+Shreyas Iyer,BA,F,89,77,88,83,32,30,30,31,89,IPL27_403,India,2,M2,14,2cr,middle order
+Ravindra Jadeja,AR,F,98,81,94,96,76,75,77,74,88,IPL27_421,India,2,M2,15,2cr,finisher
+Yashasvi Jaiswal,BA,F,92,91,83,70,31,30,30,31,92,IPL27_428,India,2,M2,16,2cr,opener
+Pat Cummins,B,T,66,30,52,63,88,86,99,84,88,IPL27_460,Australia,2,M2,17,2cr,
+Sunil Narine,B,T,74,71,65,52,91,82,89,94,91,IPL27_353,West Indies,2,M2,18,2cr,
+Rajat Patidar,BA,F,85,76,84,70,30,30,30,30,85,IPL27_440,India,3,BA1,19,1.5cr,middle order
+Tilak Varma,BA,F,88,81,86,84,49,31,47,33,88,IPL27_389,India,3,BA1,20,1.5cr,middle order
+Venkatesh Iyer,BA,F,89,82,87,77,44,30,40,37,89,IPL27_445,India,3,BA1,21,1.5cr,middle order
+Shimron Hetmyer,BA,T,90,77,91,85,30,30,30,30,90,IPL27_006,West Indies,3,BA1,22,2cr,middle order
+David Miller,BA,T,83,66,81,81,30,30,30,30,83,IPL27_305,South Africa,3,BA1,23,1cr,middle order
+Dewald Brevis,BA,T,85,72,86,72,35,30,35,31,85,IPL27_286,South Africa,3,BA1,24,1.5cr,middle order
+Ruturaj Gaikwad,BA,F,88,84,85,76,30,30,30,30,88,IPL27_296,India,3,BA1,25,1.5cr,opener
+Sherfane Rutherford,BA,T,88,74,85,88,48,30,45,38,88,IPL27_387,West Indies,3,BA1,26,1.5cr,middle order
+Dan Lawrence,AR,T,87,80,84,78,83,67,83,72,85,IPL27_072,England,4,AL1,27,2cr,middle order
+Mitchell Marsh,AR,T,98,97,96,83,79,75,75,75,89,IPL27_368,Australia,4,AL1,28,1.5cr,opener
+Cooper Connolly,AR,T,88,75,83,81,78,76,79,68,84,IPL27_393,Australia,4,AL1,29,1cr,middle order
+Rachin Ravindra,AR,T,81,75,79,70,82,65,82,69,82,IPL27_013,New Zealand,4,AL1,30,2cr,middle order
+Will Jacks,AR,T,91,90,82,82,76,77,76,72,84,IPL27_390,England,4,AL1,31,1cr,opener
+Liam Livingstone,AR,T,90,88,89,84,75,69,75,72,83,IPL27_291,England,4,AL1,32,1cr,middle order
+Shivam Dube,AR,F,93,70,93,90,72,68,72,69,84,IPL27_299,India,4,AL1,33,1cr,middle order
+Dian Forrester,AR,T,82,65,71,76,71,66,71,66,77,IPL27_010,South Africa,4,AL1,34,0.75cr,finisher
+Ishan Kishan,WK,F,87,85,86,74,30,30,30,30,87,IPL27_455,India,5,WK1,35,1.5cr,middle order
+Ryan Rickelton,WK,T,85,81,81,67,30,30,30,30,85,IPL27_385,South Africa,5,WK1,36,1.5cr,opener
+Phil Salt,WK,T,89,87,87,74,30,30,30,30,89,IPL27_439,England,5,WK1,37,1.5cr,opener
+Dhruv Jurel,WK,F,89,77,85,84,30,30,30,30,89,IPL27_413,India,5,WK1,38,1.5cr,middle order
+Tim Seifert,WK,T,90,90,85,77,30,30,30,30,90,IPL27_354,New Zealand,5,WK1,39,2cr,opener
+Josh Inglis,WK,T,86,83,85,71,30,30,30,30,86,IPL27_365,Australia,5,WK1,40,1.5cr,middle order
+Connor Esterhuizen,WK,T,84,79,75,68,30,30,30,30,84,IPL27_016,South Africa,5,WK1,41,0.75cr,middle order
+Quinton de Kock,WK,T,85,79,84,75,30,30,30,30,85,IPL27_381,South Africa,5,WK1,42,1.5cr,opener
+Sonny Baker,B,T,32,30,31,31,86,79,75,79,86,IPL27_085,England,6,FA1,43,2cr,
+Blessing Muzarabani,B,T,42,30,32,41,84,89,79,70,84,IPL27_135,Zimbabwe,6,FA1,44,0.75cr,
+Mahli Beardman,B,T,32,30,30,32,79,66,74,75,79,IPL27_081,Australia,6,FA1,45,2cr,
+Corbin Bosch,B,T,62,38,54,56,83,79,80,73,83,IPL27_377,South Africa,6,FA1,46,1cr,
+Richard Gleeson,B,T,37,30,30,36,82,84,74,74,82,IPL27_220,England,6,FA1,47,1.5cr,
+Nathan Ellis,B,T,55,31,42,54,84,88,74,78,84,IPL27_458,Australia,6,FA1,48,1cr,
+Jamie Overton,B,T,71,30,60,69,82,66,85,82,82,IPL27_289,England,6,FA1,49,1cr,
+Spencer Johnson,B,T,40,30,32,39,79,76,79,78,79,IPL27_086,Australia,6,FA1,50,2cr,
+Kuldeep Yadav,B,F,51,30,41,49,89,74,90,84,89,IPL27_366,India,7,SP1,51,1.5cr,
+Noor Ahmad,B,T,42,30,36,39,85,80,84,84,85,IPL27_293,Afghanistan,7,SP1,52,1.5cr,
+Mujeeb Ur Rahman,B,T,42,30,34,41,83,79,84,81,83,IPL27_031,Afghanistan,7,SP1,53,2cr,
+Mitchell Santner,B,T,77,53,72,70,85,80,88,77,85,IPL27_379,New Zealand,7,SP1,54,1.5cr,
+Shreyas Gopal,B,F,42,30,35,38,71,69,69,67,71,IPL27_300,India,7,SP1,55,0.75cr,
+R. Sai Kishore,B,F,35,30,30,35,80,67,79,71,80,IPL27_333,India,7,SP1,56,1cr,
+Akeal Hosein,B,T,64,33,52,66,83,80,89,86,83,IPL27_283,West Indies,7,SP1,57,1cr,
+Shashank Singh,BA,F,88,68,81,85,51,30,50,36,88,IPL27_402,India,8,UBA1,58,0.3cr,finisher
+Sachin Yadav,BA,F,65,65,65,65,30,30,30,30,65,IPL27_197,India,8,UBA1,59,0.3cr,middle order
+Ayush Mhatre,BA,F,80,75,73,61,30,30,30,30,80,IPL27_285,India,8,UBA1,60,0.3cr,middle order
+Angkrish Raghuvanshi,BA,F,89,83,86,75,30,30,30,30,89,IPL27_340,India,8,UBA1,61,0.3cr,middle order
+Ashutosh Sharma,BA,F,85,65,75,83,30,30,30,30,85,IPL27_302,India,8,UBA1,62,0.3cr,finisher
+Priyansh Arya,BA,F,83,81,72,60,30,30,30,30,83,IPL27_401,India,8,UBA1,63,0.3cr,opener
+Sameer Rizvi,BA,F,84,65,84,74,30,30,30,30,84,IPL27_313,India,8,UBA1,64,0.3cr,middle order
+Paul Walter,BA,T,84,85,78,72,65,48,58,66,84,IPL27_148,England,8,UBA1,65,0.5cr,middle order
+Naman Dhir,AR,F,87,74,82,82,66,66,66,67,78,IPL27_380,India,9,UAL1,66,0.3cr,finisher
+Raj Angad Bawa,AR,F,68,65,66,67,68,65,67,66,68,IPL27_383,India,9,UAL1,67,0.3cr,finisher
+Prashant Veer,AR,F,75,65,71,69,66,65,66,65,71,IPL27_045,India,9,UAL1,68,0.3cr,finisher
+Ramakrishna Ghosh,AR,F,65,65,65,65,67,65,68,65,66,IPL27_295,India,9,UAL1,69,0.3cr,finisher
+Jordan Thompson,AR,T,76,66,76,74,72,65,74,71,74,IPL27_230,England,9,UAL1,70,0.5cr,finisher
+Nehal Wadhera,AR,F,84,75,90,70,70,69,70,69,78,IPL27_044,India,9,UAL1,71,0.3cr,middle order
+Hrithik Shokeen,AR,F,69,65,67,66,65,68,65,65,67,IPL27_248,India,9,UAL1,72,0.3cr,finisher
+Praveen Dubey,AR,F,67,65,66,66,68,65,68,65,68,IPL27_250,India,9,UAL1,73,0.3cr,finisher
+Prabhsimran Singh,WK,F,83,83,83,83,30,30,30,30,83,IPL27_400,India,10,UWK1,74,0.3cr,middle order
+Kartik Sharma,WK,F,82,70,80,70,30,30,30,30,82,IPL27_290,India,10,UWK1,75,0.3cr,middle order
+Abishek Porel,WK,F,78,75,71,63,30,30,30,30,78,IPL27_048,India,10,UWK1,76,0.4cr,opener
+Urvil Patel,WK,F,75,74,67,65,30,30,30,30,75,IPL27_301,India,10,UWK1,77,0.3cr,middle order
+Salil Arora,WK,F,75,65,70,72,30,30,30,30,75,IPL27_463,India,10,UWK1,78,0.3cr,finisher
+Mukul Choudhary,WK,F,77,65,72,73,30,30,30,30,77,IPL27_370,India,10,UWK1,79,0.3cr,finisher
+Vishnu Vinod,WK,F,69,65,67,67,30,30,30,30,69,IPL27_405,India,10,UWK1,80,0.3cr,finisher
+Anuj Rawat,WK,F,75,66,69,73,30,30,30,30,75,IPL27_318,India,10,UWK1,81,0.3cr,finisher
+Vijay Kumar,B,F,30,30,30,30,65,65,65,65,65,IPL27_215,India,11,UFA1,82,0.3cr,
+Naman Tiwari,B,F,48,38,44,32,77,66,78,66,77,IPL27_059,India,11,UFA1,83,0.3cr,
+Divansh Rawat,B,F,46,41,39,31,73,66,74,67,73,IPL27_234,India,11,UFA1,84,0.5cr,
+Jakeem Pollard,B,T,30,30,30,30,70,67,67,67,70,IPL27_166,West Indies,11,UFA1,85,0.4cr,
+Madhav Tiwari,B,F,36,30,31,35,71,65,68,67,71,IPL27_309,India,11,UFA1,86,0.3cr,
+Mohsin Khan,B,F,30,30,30,30,65,65,65,65,65,IPL27_369,India,11,UFA1,87,0.3cr,
+Ashwani Kumar,B,F,33,30,30,33,76,70,75,67,76,IPL27_376,India,11,UFA1,88,0.3cr,
+Praful Hinge,B,F,34,30,33,31,73,72,67,69,73,IPL27_461,India,11,UFA1,89,0.3cr,
+Shivam Shukla,B,F,33,30,33,31,76,66,77,65,76,IPL27_071,India,12,USP1,90,0.3cr,
+Vignesh Puthur,B,F,30,30,30,30,72,65,73,66,72,IPL27_126,India,12,USP1,91,0.3cr,
+Amit Kumar,B,F,30,30,30,30,65,65,65,65,65,IPL27_120,India,12,USP1,92,0.3cr,
+Harpreet Brar,B,F,54,30,39,52,72,66,79,67,72,IPL27_396,India,12,USP1,93,0.3cr,
+Harsh Dubey,B,F,34,30,30,34,71,65,69,71,71,IPL27_453,India,12,USP1,94,0.3cr,
+Manimaran Siddharth,B,F,30,30,30,30,69,68,68,69,69,IPL27_417,India,12,USP1,95,0.3cr,
+Yash Raj Punja,B,F,30,30,30,30,68,66,69,68,68,IPL27_427,India,12,USP1,96,0.3cr,
+Kumar Kartikeya,B,F,34,30,31,33,67,65,69,66,67,IPL27_068,India,12,USP1,97,0.3cr,
+Pathum Nissanka,BA,T,84,84,75,68,30,30,30,30,84,IPL27_005,Sri Lanka,13,BA2,98,0.75cr,opener
+Daryl Mitchell,BA,T,82,82,82,82,30,30,30,30,82,IPL27_002,New Zealand,13,BA2,99,2cr,middle order
+Devdutt Padikkal,BA,F,85,86,80,68,30,30,30,30,85,IPL27_431,India,13,BA2,100,1.5cr,middle order
+Rovman Powell,BA,T,87,72,84,90,50,30,47,41,87,IPL27_350,West Indies,13,BA2,101,1.5cr,middle order
+Bevon Jacobs,BA,T,83,67,81,75,30,30,30,30,83,IPL27_001,New Zealand,13,BA2,102,2cr,middle order
+Prithvi Shaw,BA,F,82,79,74,66,30,30,30,30,82,IPL27_311,India,13,BA2,103,1cr,opener
+Karun Nair,BA,F,76,76,76,76,30,30,30,30,76,IPL27_004,India,13,BA2,104,0.75cr,middle order
+Marcus Stoinis,AR,T,93,87,91,91,73,77,71,70,84,IPL27_398,Australia,14,AL2,105,1cr,middle order
+Mohammad Nabi,AR,T,75,69,72,73,81,79,77,77,78,IPL27_131,Afghanistan,14,AL2,106,1cr,finisher
+Riyan Parag,AR,F,93,83,95,78,72,72,71,73,84,IPL27_422,India,14,AL2,107,1cr,middle order
+Glenn Phillips,AR,T,96,89,95,91,74,74,70,77,86,IPL27_320,New Zealand,14,AL2,108,1.5cr,middle order
+Washington Sundar,AR,F,87,77,84,84,76,81,74,74,82,IPL27_339,India,14,AL2,109,1cr,middle order
+Nikhil Chaudhary,AR,T,82,77,84,67,69,71,66,70,76,IPL27_076,Australia,14,AL2,110,1cr,middle order
+Tim David,AR,T,96,79,95,95,69,70,69,71,84,IPL27_444,Australia,14,AL2,111,1cr,finisher
+Abhishek Sharma,AR,F,99,98,93,78,76,75,77,78,91,IPL27_449,India,14,AL2,112,2cr,opener
+Tristan Stubbs,WK,T,92,71,89,89,44,30,44,32,92,IPL27_315,South Africa,15,WK2,113,2cr,finisher
+Jordan Cox,WK,T,88,74,88,79,30,30,30,30,88,IPL27_434,England,15,WK2,114,1.5cr,middle order
+Shai Hope,WK,T,91,91,87,81,30,30,30,30,91,IPL27_019,West Indies,15,WK2,115,2cr,middle order
+Tom Banton,WK,T,88,80,87,72,30,30,30,30,88,IPL27_338,England,15,WK2,116,1.5cr,opener
+Donovan Ferreira,WK,T,84,70,77,81,47,34,45,35,84,IPL27_414,South Africa,15,WK2,117,1cr,finisher
+Lhuan-dre Pretorius,WK,T,82,77,75,69,30,30,30,30,82,IPL27_416,South Africa,15,WK2,118,1cr,opener
+Jitesh Sharma,WK,F,80,66,79,80,30,30,30,30,80,IPL27_433,India,15,WK2,119,1cr,finisher
+Rahul Tripathi,WK,F,82,76,84,68,30,30,30,30,82,IPL27_018,India,15,WK2,120,0.75cr,middle order
+Matthew Potts,B,T,48,30,44,42,82,71,76,81,82,IPL27_218,England,16,FA2,121,0.75cr,
+Josh Hazlewood,B,T,38,30,32,37,92,97,91,80,92,IPL27_435,Australia,16,FA2,122,2cr,
+Lungisani Ngidi,B,T,42,30,33,41,80,78,75,78,80,IPL27_308,South Africa,16,FA2,123,1cr,
+Matheesha Pathirana,B,T,34,30,30,34,85,78,78,79,85,IPL27_025,Sri Lanka,16,FA2,124,2cr,
+Riley Meredith,B,T,45,30,34,44,80,81,70,82,80,IPL27_082,Australia,16,FA2,125,1.5cr,
+Jack Edwards,B,T,61,50,51,52,77,74,67,79,77,IPL27_288,Australia,16,FA2,126,0.75cr,
+Brydon Carse,B,T,56,31,50,49,71,74,75,66,71,IPL27_451,England,16,FA2,127,0.75cr,
+Jason Holder,B,T,74,46,65,76,82,73,86,82,82,IPL27_323,West Indies,16,FA2,128,1cr,
+Maheesh Theekshana,B,T,53,30,42,50,83,83,87,80,83,IPL27_030,Sri Lanka,17,SP2,129,1cr,
+Krunal Pandya,B,F,74,43,69,68,82,78,84,82,82,IPL27_437,India,17,SP2,130,1cr,
+Ravi Bishnoi,B,F,45,30,35,43,83,90,79,82,83,IPL27_420,India,17,SP2,131,1cr,
+Yuzvendra Chahal,B,F,38,30,33,36,86,83,82,88,86,IPL27_409,India,17,SP2,132,1.5cr,
+Allah Mohammad Ghazanfar,B,T,42,30,37,37,75,84,66,70,75,IPL27_028,Afghanistan,17,SP2,133,1.5cr,
+Arab Gul,B,T,30,30,30,30,65,65,65,65,65,IPL27_029,Afghanistan,17,SP2,134,0.75cr,
+Jayant Yadav,B,F,34,30,32,33,66,67,67,66,66,IPL27_324,India,17,SP2,135,0.75cr,
+Varun Chakaravarthy,B,F,40,30,33,39,90,83,93,84,90,IPL27_356,India,17,SP2,136,2cr,
+Nitish Rana,BA,F,79,75,77,68,47,36,45,35,79,IPL27_034,India,18,UBA2,137,0.5cr,middle order
+Ayush Badoni,BA,F,84,75,82,79,41,30,36,36,84,IPL27_363,India,18,UBA2,138,0.3cr,middle order
+Rahul Tewatia,BA,F,79,64,75,80,55,31,54,36,79,IPL27_334,India,18,UBA2,139,0.3cr,finisher
+Aniket Verma,BA,F,77,67,72,73,30,30,30,30,77,IPL27_450,India,18,UBA2,140,0.3cr,finisher
+Atharva Taide,BA,F,76,73,70,65,30,30,30,30,76,IPL27_091,India,18,UBA2,141,0.3cr,opener
+Suryansh Shedge,BA,F,74,67,74,67,42,30,41,32,74,IPL27_404,India,18,UBA2,142,0.3cr,finisher
+Himmat Singh,BA,F,74,65,69,71,30,30,30,30,74,IPL27_032,India,18,UBA2,143,0.3cr,finisher
+Shahrukh Khan,BA,F,76,76,76,76,30,30,30,30,76,IPL27_037,India,18,UBA2,144,0.3cr,middle order
+Rohit Kumar,AR,F,73,74,68,66,65,65,65,65,69,IPL27_273,India,19,UAL2,145,0.3cr,opener
+Tanush Kotian,AR,F,68,67,66,65,65,65,65,65,67,IPL27_251,India,19,UAL2,146,0.3cr,opener
+Swapnil Singh,AR,F,68,65,67,66,70,70,66,65,69,IPL27_233,India,19,UAL2,147,0.3cr,finisher
+Krish Bhagat,AR,F,67,65,66,66,65,66,65,65,66,IPL27_041,India,19,UAL2,148,0.3cr,finisher
+Arshin Kulkarni,AR,F,66,66,66,65,65,65,65,65,66,IPL27_362,India,19,UAL2,149,0.3cr,opener
+Aman Bhadoriya,AR,F,65,65,65,65,65,65,65,65,65,IPL27_200,India,19,UAL2,150,0.3cr,finisher
+Aman Khan,AR,F,65,65,65,65,65,65,65,65,65,IPL27_245,India,19,UAL2,151,0.3cr,finisher
+Amshi de Silva,AR,T,65,65,65,65,65,65,65,65,65,IPL27_267,USA,19,UAL2,152,0.4cr,finisher
+Kumar Kushagra,WK,F,66,67,65,65,30,30,30,30,66,IPL27_327,India,20,UWK2,153,0.3cr,opener
+Tejasvi Dahiya,WK,F,66,65,65,66,30,30,30,30,66,IPL27_054,India,20,UWK2,154,0.3cr,finisher
+Robin Minz,WK,F,66,65,66,65,30,30,30,30,66,IPL27_110,India,20,UWK2,155,0.3cr,finisher
+Kunal Singh Rathore,WK,F,65,65,65,65,30,30,30,30,65,IPL27_109,India,20,UWK2,156,0.3cr,middle order
+Ravi Singh,WK,F,65,65,65,65,30,30,30,30,65,IPL27_051,India,20,UWK2,157,0.3cr,finisher
+Abhishek Pathak,WK,F,65,65,65,65,30,30,30,30,65,IPL27_158,India,20,UWK2,158,0.3cr,middle order
+Aditya Raval,WK,F,65,65,65,65,30,30,30,30,65,IPL27_159,India,20,UWK2,159,0.3cr,middle order
+Andries Gous,WK,T,86,81,83,72,30,30,30,30,86,IPL27_104,USA,20,UWK2,160,0.5cr,opener
+KM Asif,B,F,31,30,30,30,67,66,69,65,67,IPL27_167,India,21,UFA2,161,0.3cr,
+Sushant Mishra,B,F,32,30,30,31,67,66,67,66,67,IPL27_425,India,21,UFA2,162,0.3cr,
+Akash Singh,B,F,30,30,30,30,70,72,68,66,70,IPL27_359,India,21,UFA2,163,0.3cr,
+Arjun Tendulkar,B,F,35,30,30,34,67,68,67,66,67,IPL27_361,India,21,UFA2,164,0.3cr,
+Rasikh Dar,B,F,30,30,30,30,65,65,65,65,65,IPL27_441,India,21,UFA2,165,0.3cr,
+Sakib Hussain,B,F,34,30,30,33,71,67,68,73,71,IPL27_462,India,21,UFA2,166,0.3cr,
+Chetan Sakariya,B,F,35,30,31,35,68,69,68,66,68,IPL27_112,India,21,UFA2,167,0.3cr,
+Kuldip Yadav,B,F,30,30,30,30,65,65,65,65,65,IPL27_168,India,21,UFA2,168,0.3cr,
+Manav Suthar,B,F,31,30,30,31,66,66,67,66,66,IPL27_328,India,22,USP2,169,0.3cr,
+Ramesh Kumar,B,F,30,30,30,30,65,65,65,65,65,IPL27_180,India,22,USP2,170,0.3cr,
+Mohit Rathee,B,F,31,30,30,31,66,65,66,65,66,IPL27_123,India,22,USP2,171,0.3cr,
+Aniket Rahal,B,F,30,30,30,30,65,65,65,65,65,IPL27_174,India,22,USP2,172,0.3cr,
+Badal Rawat,B,F,30,30,30,30,65,65,65,65,65,IPL27_064,India,22,USP2,173,0.3cr,
+Bailapudi Yeswanth,B,F,30,30,30,30,65,65,65,65,65,IPL27_065,India,22,USP2,174,0.3cr,
+Gurdeep Singh Sodhi,B,F,30,30,30,30,65,65,65,65,65,IPL27_066,India,22,USP2,175,0.3cr,
+Jassinder Singh,B,F,30,30,30,30,65,65,65,65,65,IPL27_175,India,22,USP2,176,0.3cr,
+Sarfaraz Khan,BA,F,65,65,65,65,30,30,30,30,65,IPL27_298,India,23,BA3,177,0.75cr,middle order
+Jake Fraser-McGurk,BA,T,77,75,73,67,31,30,31,30,77,IPL27_003,Australia,23,BA3,178,2cr,opener
+Manish Pandey,BA,F,87,80,83,77,30,30,30,30,87,IPL27_346,India,23,BA3,179,1.5cr,middle order
+Ramandeep Singh,BA,F,73,65,67,76,46,30,37,41,73,IPL27_348,India,23,BA3,180,0.75cr,finisher
+Sineth Jayawardena,BA,T,69,68,66,65,30,30,30,30,69,IPL27_007,Sri Lanka,23,BA3,181,0.75cr,opener
+Rinku Singh,BA,F,65,65,65,65,30,30,30,30,65,IPL27_349,India,23,BA3,182,0.75cr,finisher
+Sai Sudharsan,BA,F,65,65,65,65,30,30,30,30,65,IPL27_336,India,23,BA3,183,0.75cr,middle order
+Sam Curran,AR,T,93,85,95,89,76,71,73,83,85,IPL27_373,England,24,AL3,184,1.5cr,middle order
+Roston Chase,AR,T,81,72,83,74,80,80,80,72,81,IPL27_133,West Indies,24,AL3,185,0.75cr,middle order
+Ben Stokes,AR,T,88,80,87,80,79,76,80,78,84,IPL27_008,England,24,AL3,186,2cr,middle order
+Daniel Sams,AR,T,74,66,70,78,76,70,76,74,75,IPL27_128,Australia,24,AL3,187,1.5cr,finisher
+James Coles,AR,T,86,72,87,72,66,65,72,66,77,IPL27_073,England,24,AL3,188,0.75cr,middle order
+Tom Curran,AR,T,77,67,79,76,72,68,75,71,75,IPL27_077,England,24,AL3,189,2cr,finisher
+Michael Bracewell,AR,T,82,66,81,80,68,75,68,66,76,IPL27_075,New Zealand,24,AL3,190,2cr,finisher
+Aiden Markram,AR,T,90,86,86,83,65,68,65,66,79,IPL27_358,South Africa,24,AL3,191,0.75cr,opener
+Finn Allen,WK,T,65,65,65,65,30,30,30,30,65,IPL27_343,New Zealand,25,WK3,192,0.75cr,middle order
+Kusal Mendis,WK,T,65,65,65,65,30,30,30,30,65,IPL27_017,Sri Lanka,25,WK3,193,1cr,middle order
+Ben Dwarshuis,B,T,69,30,54,70,79,72,77,80,79,IPL27_392,Australia,26,FA3,194,0.75cr,
+Jacob Duffy,B,T,41,30,30,41,78,79,80,71,78,IPL27_432,New Zealand,26,FA3,195,0.75cr,
+Shivam Mavi,B,F,38,30,31,37,72,69,73,67,72,IPL27_084,India,26,FA3,196,0.75cr,
+Will O'Rourke,B,T,38,30,33,36,75,74,75,67,75,IPL27_141,New Zealand,26,FA3,197,2cr,
+Kuldeep Sen,B,F,31,30,30,31,70,67,73,66,70,IPL27_080,India,26,FA3,198,0.75cr,
+Jofra Archer,B,T,56,30,45,54,87,88,88,81,87,IPL27_415,England,26,FA3,199,1.5cr,
+Shamar Joseph,B,T,44,30,36,40,75,72,66,81,75,IPL27_083,West Indies,26,FA3,200,0.75cr,
+Umran Malik,B,F,34,30,30,34,72,65,75,69,72,IPL27_087,India,26,FA3,201,0.75cr,
+Rahul Chahar,B,F,43,30,33,42,69,68,68,72,69,IPL27_294,India,27,SP3,202,0.75cr,
+Anmol Sharma,BA,F,79,78,69,67,30,30,30,30,79,IPL27_222,India,28,UBA3,203,0.3cr,opener
+Mahipal Lomror,BA,F,73,66,73,70,39,32,38,30,73,IPL27_033,India,28,UBA3,204,0.4cr,middle order
+Ankit Kumar,BA,F,65,65,65,65,30,30,30,30,65,IPL27_144,India,28,UBA3,205,0.3cr,middle order
+Anmolpreet Singh,BA,F,69,69,66,65,30,30,30,30,69,IPL27_145,India,28,UBA3,206,0.3cr,middle order
+Akshat Raghuwanshi,BA,F,68,65,67,65,30,30,30,30,68,IPL27_360,India,28,UBA3,207,0.3cr,finisher
+Sahil Parakh,BA,F,67,66,67,65,30,30,30,30,67,IPL27_036,India,28,UBA3,208,0.3cr,middle order
+Nishant Sindhu,BA,F,68,67,67,65,30,30,30,30,68,IPL27_331,India,28,UBA3,209,0.3cr,middle order
+Abhinav Manohar,BA,F,68,66,69,68,30,30,30,30,68,IPL27_089,India,28,UBA3,210,0.3cr,finisher
+Ankit Dabas,AR,F,65,65,65,65,65,65,65,65,65,IPL27_275,India,29,UAL3,211,0.3cr,finisher
+Arjun Azad,AR,F,65,65,65,65,65,65,65,65,65,IPL27_201,India,29,UAL3,212,0.3cr,finisher
+Arjun Rajput,AR,F,65,65,65,65,65,65,65,65,65,IPL27_150,India,29,UAL3,213,0.3cr,finisher
+Aryaman Singh,AR,F,65,65,65,65,65,65,65,65,65,IPL27_202,India,29,UAL3,214,0.3cr,finisher
+Aryan Pandey,AR,F,65,65,65,65,65,65,65,65,65,IPL27_268,India,29,UAL3,215,0.3cr,finisher
+Ashwanth Valthapa,AR,F,66,66,65,65,65,65,65,65,66,IPL27_269,India,29,UAL3,216,0.3cr,middle order
+Atharva Ankolekar,AR,F,65,65,65,65,65,65,65,65,65,IPL27_226,India,29,UAL3,217,0.3cr,finisher
+Atit Sheth,AR,F,65,65,65,65,65,65,65,65,65,IPL27_246,India,29,UAL3,218,0.3cr,finisher
+Aryan Juyal,WK,F,65,65,65,65,30,30,30,30,65,IPL27_105,India,30,UWK3,219,0.3cr,middle order
+Ashish Siwach,WK,F,65,65,65,65,30,30,30,30,65,IPL27_160,India,30,UWK3,220,0.3cr,middle order
+Athish SR,WK,F,65,65,65,65,30,30,30,30,65,IPL27_161,India,30,UWK3,221,0.3cr,middle order
+Bipin Saurabh,WK,F,65,65,65,65,30,30,30,30,65,IPL27_049,India,30,UWK3,222,0.3cr,middle order
+Dinesh Bana,WK,F,65,65,65,65,30,30,30,30,65,IPL27_162,India,30,UWK3,223,0.3cr,middle order
+Hardik Tamore,WK,F,65,65,65,65,30,30,30,30,65,IPL27_163,India,30,UWK3,224,0.3cr,middle order
+Harvansh Pangalia,WK,F,65,65,65,65,30,30,30,30,65,IPL27_106,India,30,UWK3,225,0.3cr,middle order
+Harvik Desai,WK,F,65,65,65,65,30,30,30,30,65,IPL27_107,India,30,UWK3,226,0.3cr,middle order
+Vidwath Kaverappa,B,F,30,30,30,30,67,67,65,65,67,IPL27_214,India,31,UFA3,227,0.3cr,
+Abhilash Shetty,B,F,33,30,33,30,65,65,65,65,65,IPL27_056,India,31,UFA3,228,0.3cr,
+Ajay Yadav,B,F,30,30,30,30,65,65,65,65,65,IPL27_253,India,31,UFA3,229,0.3cr,
+Anshuman Hooda,B,F,30,30,30,30,65,65,65,65,65,IPL27_208,India,31,UFA3,230,0.3cr,
+Arbind Rai,B,F,30,30,30,30,65,65,65,65,65,IPL27_209,India,31,UFA3,231,0.3cr,
+Atif Mushtaq,B,F,30,30,30,30,65,65,65,65,65,IPL27_210,India,31,UFA3,232,0.3cr,
+Ganesh Suthar,B,F,30,30,30,30,65,65,65,65,65,IPL27_235,India,31,UFA3,233,0.3cr,
+Gideon Peters,B,T,30,30,30,30,65,65,65,65,65,IPL27_254,South Africa,31,UFA3,234,0.3cr,
+Jhathavedh Subramanyan,B,F,30,30,30,30,65,65,65,65,65,IPL27_121,India,32,USP3,235,0.3cr,
+Jikku Bright,B,F,30,30,30,30,65,65,65,65,65,IPL27_176,India,32,USP3,236,0.3cr,
+Jishan Adil,B,F,30,30,30,30,65,65,65,65,65,IPL27_177,India,32,USP3,237,0.3cr,
+Karthik B Nair,B,F,30,30,30,30,65,65,65,65,65,IPL27_122,India,32,USP3,238,0.3cr,
+Kartik Chadha,B,F,30,30,30,30,65,65,65,65,65,IPL27_067,India,32,USP3,239,0.3cr,
+Khairullah Nikmal,B,T,30,30,30,30,65,65,65,65,65,IPL27_178,Afghanistan,32,USP3,240,0.3cr,
+Krains Fuletra,B,F,30,30,30,30,65,65,65,65,65,IPL27_457,India,32,USP3,241,0.3cr,
+Mayur Patel,B,F,30,30,30,30,65,65,65,65,65,IPL27_179,India,32,USP3,242,0.3cr,
+David Wiese,AR,T,82,67,71,85,73,70,70,72,78,IPL27_129,South Africa,33,AL4,243,1.5cr,finisher
+Dunith Wellalage,AR,T,73,66,76,69,74,76,69,70,74,IPL27_183,Sri Lanka,33,AL4,244,1cr,finisher
+Nathan Smith,AR,T,65,65,65,65,65,65,65,65,65,IPL27_012,New Zealand,33,AL4,245,1cr,finisher
+Nqobani Mokoena,AR,T,67,65,65,67,71,69,69,68,69,IPL27_132,South Africa,33,AL4,246,0.75cr,finisher
+Matthew Forde,AR,T,67,66,65,71,75,77,69,70,71,IPL27_130,West Indies,33,AL4,247,1.25cr,finisher
+Shamar Springer,AR,T,71,66,66,75,73,69,79,66,72,IPL27_014,West Indies,33,AL4,248,0.75cr,finisher
+Deepak Hooda,AR,F,74,72,76,68,68,67,67,66,71,IPL27_009,India,33,AL4,249,0.75cr,middle order
+Shahbaz Ahmed,AR,F,77,66,79,74,65,65,65,69,72,IPL27_374,India,33,AL4,250,0.75cr,finisher
+Bhuvneshwar Kumar,B,F,52,30,43,48,86,96,78,79,86,IPL27_430,India,34,FA4,251,1.5cr,
+Blair Tickner,B,T,33,30,31,32,69,71,71,65,69,IPL27_216,New Zealand,34,FA4,252,1cr,
+Arshdeep Singh,B,F,48,30,33,47,88,88,85,85,88,IPL27_375,India,34,FA4,253,1.5cr,
+Harshit Rana,B,F,51,30,47,44,72,73,69,71,72,IPL27_344,India,34,FA4,254,0.75cr,
+Trent Boult,B,T,46,30,34,45,87,91,81,83,87,IPL27_026,New Zealand,34,FA4,255,2cr,
+Eshan Malinga,B,T,41,30,32,39,72,69,71,71,72,IPL27_452,Sri Lanka,34,FA4,256,0.75cr,
+Anshul Kamboj,B,F,48,30,34,46,71,68,68,73,71,IPL27_284,India,34,FA4,257,0.75cr,
+Gerald Coetzee,B,T,46,30,40,42,81,83,77,82,81,IPL27_138,South Africa,34,FA4,258,2cr,
+Smaran Ravichandran,BA,F,75,66,77,73,85,57,80,65,75,IPL27_465,India,35,UBA4,259,0.3cr,middle order
+Yash Dhull,BA,F,66,66,66,65,30,30,30,30,66,IPL27_039,India,35,UBA4,260,0.3cr,middle order
+Rahul Kumar,BA,F,65,65,65,65,30,30,30,30,65,IPL27_149,India,35,UBA4,261,0.3cr,middle order
+Manan Vohra,BA,F,69,68,66,65,30,30,30,30,69,IPL27_147,India,35,UBA4,262,0.3cr,middle order
+Danish Malewar,BA,F,65,65,65,65,30,30,30,30,65,IPL27_194,India,35,UBA4,263,0.3cr,opener
+Dheeraj Kumar,BA,F,65,65,65,65,30,30,30,30,65,IPL27_240,India,35,UBA4,264,0.3cr,middle order
+Aarya Desai,BA,F,65,65,65,65,47,35,44,30,65,IPL27_192,India,35,UBA4,265,0.3cr,middle order
+Aaryavir Sehwag,BA,F,65,65,65,65,30,30,30,30,65,IPL27_088,India,35,UBA4,266,0.3cr,middle order
+Auqib Dar,AR,F,65,65,65,65,65,65,65,65,65,IPL27_303,India,36,UAL4,267,0.3cr,finisher
+Ayush Vartak,AR,F,65,65,65,65,65,65,65,65,65,IPL27_151,India,36,UAL4,268,0.3cr,finisher
+Chiragvir Dhindsa,AR,F,65,65,65,65,65,65,65,65,65,IPL27_247,India,36,UAL4,269,0.3cr,finisher
+Daksh Kamra,AR,F,65,65,65,65,65,65,65,65,65,IPL27_227,India,36,UAL4,270,0.3cr,finisher
+Deepesh Devendran,AR,F,65,65,65,65,65,65,65,65,65,IPL27_152,India,36,UAL4,271,0.3cr,finisher
+Dev Lakra,AR,F,65,65,65,65,65,65,65,65,65,IPL27_228,India,36,UAL4,272,0.3cr,finisher
+Divyansh Joshi,AR,F,65,65,65,65,65,65,65,65,65,IPL27_259,India,36,UAL4,273,0.3cr,finisher
+Eden Apple Tom,AR,F,65,65,65,65,65,65,65,65,65,IPL27_229,India,36,UAL4,274,0.3cr,finisher
+Kunal Chandela,WK,F,65,65,65,65,30,30,30,30,65,IPL27_108,India,37,UWK4,275,0.3cr,middle order
+Mohammed Azharuddeen,WK,F,65,65,65,65,30,30,30,30,65,IPL27_050,India,37,UWK4,276,0.3cr,middle order
+Rituraj Sharma,WK,F,65,65,65,65,30,30,30,30,65,IPL27_164,India,37,UWK4,277,0.3cr,middle order
+Ruchit Ahir,WK,F,66,65,66,66,62,44,52,40,66,IPL27_111,India,37,UWK4,278,0.3cr,finisher
+SDNV Prasad,WK,F,65,65,65,65,30,30,30,30,65,IPL27_052,India,37,UWK4,279,0.3cr,middle order
+Siddharth Joon,WK,F,65,65,65,65,30,30,30,30,65,IPL27_053,India,37,UWK4,280,0.3cr,middle order
+Tushar Raheja,WK,F,65,65,65,65,30,30,30,30,65,IPL27_165,India,37,UWK4,281,0.3cr,middle order
+Yash Dalal,WK,F,65,65,65,65,30,30,30,30,65,IPL27_055,India,37,UWK4,282,0.3cr,middle order
+Gurnoor Singh Brar,B,F,30,30,30,30,65,65,65,65,65,IPL27_321,India,38,UFA4,283,0.3cr,
+Harsh Raj,B,F,30,30,30,30,65,65,65,65,65,IPL27_113,India,38,UFA4,284,0.3cr,
+Harsh Tanna,B,F,30,30,30,30,65,65,65,65,65,IPL27_255,India,38,UFA4,285,0.3cr,
+Irfan Umair,B,F,30,30,30,30,65,65,65,65,65,IPL27_256,India,38,UFA4,286,0.3cr,
+Ishant Bhardwaj,B,F,30,30,30,30,65,65,65,65,65,IPL27_211,India,38,UFA4,287,0.3cr,
+JJ Basson,B,T,30,30,30,30,65,65,65,65,65,IPL27_212,South Africa,38,UFA4,288,0.3cr,
+Jitender Rana,B,F,30,30,30,30,65,65,65,65,65,IPL27_236,India,38,UFA4,289,0.3cr,
+M Nidheesh,B,F,30,30,30,30,65,65,65,65,65,IPL27_115,India,38,UFA4,290,0.3cr,
+Prashant Solanki,B,F,30,30,30,30,67,65,67,66,67,IPL27_347,India,39,USP4,291,0.3cr,
+Rahul Bhutra,B,F,30,30,30,30,65,65,65,65,65,IPL27_124,India,39,USP4,292,0.3cr,
+Rohan Bhutra,B,F,30,30,30,30,65,65,65,65,65,IPL27_125,India,39,USP4,293,0.3cr,
+Satvik Deswal,B,F,30,30,30,30,65,65,65,65,65,IPL27_070,India,39,USP4,294,0.3cr,
+Tejpreet Singh,B,F,30,30,30,30,65,65,65,65,65,IPL27_181,India,39,USP4,295,0.3cr,
+Vicky Ostwal,B,F,30,30,30,30,65,65,65,65,65,IPL27_446,India,39,USP4,296,0.3cr,
+Vishal Nishad,B,F,30,30,30,30,65,65,65,65,65,IPL27_127,India,39,USP4,297,0.3cr,
+Anukul Roy,B,F,44,31,36,43,68,65,74,68,68,IPL27_341,India,39,USP4,298,0.3cr,
+Eathan Bosch,AR,T,71,65,68,71,66,69,65,66,69,IPL27_184,South Africa,40,AL5,299,0.75cr,finisher
+Will Sutherland,AR,T,74,65,83,68,66,65,66,67,70,IPL27_079,Australia,40,AL5,300,0.75cr,finisher
+Axar Patel,AR,F,88,88,88,88,88,88,88,88,88,IPL27_304,India,40,AL5,301,1.5cr,finisher
+Cameron Green,AR,T,86,86,86,86,86,86,86,86,86,IPL27_342,Australia,40,AL5,302,1.5cr,finisher
+Chris Green,AR,T,65,65,65,65,65,65,65,65,65,IPL27_182,Australia,40,AL5,303,0.75cr,finisher
+Dasun Shanaka,AR,T,65,65,65,65,65,65,65,65,65,IPL27_412,Sri Lanka,40,AL5,304,0.75cr,finisher
+Duan Jansen,AR,T,65,65,65,65,65,65,65,65,65,IPL27_011,South Africa,40,AL5,305,1cr,finisher
+Jason Smith,AR,T,65,65,65,65,65,65,65,65,65,IPL27_185,South Africa,40,AL5,306,0.75cr,finisher
+Adam Milne,B,T,44,30,34,43,70,67,71,71,70,IPL27_134,New Zealand,41,FA5,307,2cr,
+Kagiso Rabada,B,T,54,30,43,51,87,91,86,82,87,IPL27_326,South Africa,41,FA5,308,1.5cr,
+Nuwan Thushara,B,T,38,30,30,37,70,81,65,66,70,IPL27_438,Sri Lanka,41,FA5,309,0.75cr,
+Umesh Yadav,B,F,44,30,33,43,69,73,71,66,69,IPL27_140,India,41,FA5,310,1cr,
+Mohammad Siraj,B,F,30,30,30,30,65,65,65,65,65,IPL27_329,India,41,FA5,311,0.75cr,
+Nandre Burger,B,T,38,30,32,37,68,67,66,77,68,IPL27_419,South Africa,41,FA5,312,0.75cr,
+Billy Stanlake,B,T,37,30,33,36,70,68,72,70,70,IPL27_187,Australia,41,FA5,313,1.25cr,
+Dushmantha Chameera,B,T,30,30,30,30,65,65,65,65,65,IPL27_188,Sri Lanka,41,FA5,314,1cr,
+Abdul Samad,BA,F,65,65,65,65,30,30,30,30,65,IPL27_357,India,42,UBA5,315,0.3cr,middle order
+Adarsh Singh,BA,F,65,65,65,65,30,30,30,30,65,IPL27_193,India,42,UBA5,316,0.3cr,middle order
+Ajay Mandal,BA,F,65,65,65,65,30,30,30,30,65,IPL27_142,India,42,UBA5,317,0.3cr,middle order
+Aman Mokhade,BA,F,65,65,65,65,30,30,30,30,65,IPL27_143,India,42,UBA5,318,0.3cr,middle order
+Aman Rao Perala,BA,F,65,65,65,65,30,30,30,30,65,IPL27_410,India,42,UBA5,319,0.3cr,middle order
+Anirudh Singh,BA,F,65,65,65,65,30,30,30,30,65,IPL27_221,India,42,UBA5,320,0.3cr,middle order
+Ashwin Hebbar,BA,F,65,65,65,65,30,30,30,30,65,IPL27_090,India,42,UBA5,321,0.3cr,middle order
+Balasubramaniam Sachin,BA,T,65,65,65,65,30,30,30,30,65,IPL27_092,India,42,UBA5,322,0.3cr,middle order
+Emanjot Singh Chahal,AR,F,65,65,65,65,65,65,65,65,65,IPL27_096,India,43,UAL5,323,0.3cr,finisher
+Harsh Tyagi,AR,F,65,65,65,65,65,65,65,65,65,IPL27_270,India,43,UAL5,324,0.3cr,finisher
+Irfan ul-Haq,AR,F,65,65,65,65,65,65,65,65,65,IPL27_276,India,43,UAL5,325,0.3cr,finisher
+Jitender Pal,AR,F,65,65,65,65,65,65,65,65,65,IPL27_277,India,43,UAL5,326,0.3cr,finisher
+Jonty Sidhu,AR,F,65,65,65,65,65,65,65,65,65,IPL27_278,India,43,UAL5,327,0.3cr,finisher
+Kanishk Chouhan,AR,F,65,65,65,65,65,65,65,65,65,IPL27_436,India,43,UAL5,328,0.3cr,finisher
+Karan Lal,AR,F,65,65,65,65,65,65,65,65,65,IPL27_097,India,43,UAL5,329,0.3cr,finisher
+Kartik Siddhu,AR,F,65,65,65,65,65,65,65,65,65,IPL27_260,India,43,UAL5,330,0.3cr,finisher
+Manit Jasrotia,B,F,30,30,30,30,65,65,65,65,65,IPL27_238,India,44,UFA5,331,0.3cr,
+Mohammed Izhar,B,F,30,30,30,30,65,65,65,65,65,IPL27_057,India,44,UFA5,332,0.3cr,
+Money Grewal,B,F,30,30,30,30,65,65,65,65,65,IPL27_058,India,44,UFA5,333,0.3cr,
+Navpreet Singh,B,F,30,30,30,30,66,66,65,65,66,IPL27_169,India,44,UFA5,334,0.3cr,
+Onkar Tarmale,B,F,30,30,30,30,65,65,65,65,65,IPL27_060,India,44,UFA5,335,0.3cr,
+Parush Mandal,B,F,30,30,30,30,65,65,65,65,65,IPL27_239,India,44,UFA5,336,0.3cr,
+Pranav Ragavendra,B,F,30,30,30,30,65,65,65,65,65,IPL27_170,India,44,UFA5,337,0.3cr,
+Pratyush Kumar,B,F,31,30,30,31,67,66,65,65,67,IPL27_061,India,44,UFA5,338,0.3cr,
+Raghu Sharma,B,F,30,30,30,30,65,65,65,65,65,IPL27_382,India,45,USP5,339,0.3cr,
+Vipraj Nigam,B,F,55,34,43,45,66,71,65,69,66,IPL27_316,India,45,USP5,340,0.3cr,
+Shivang Kumar,B,F,42,30,37,39,65,65,66,67,65,IPL27_464,India,45,USP5,341,0.3cr,
+Mayank Markande,B,F,36,30,30,35,66,65,68,65,66,IPL27_069,India,45,USP5,342,0.3cr,
+Suyash Sharma,B,F,30,30,30,30,65,67,65,67,65,IPL27_443,India,45,USP5,343,0.3cr,
+Digvesh Rathi,B,F,33,30,30,33,65,66,65,66,65,IPL27_364,India,45,USP5,344,0.3cr,
+Zeeshan Ansari,B,F,30,30,30,30,65,65,66,65,65,IPL27_317,India,45,USP5,345,0.3cr,
+Keemo Paul,AR,T,73,66,70,76,68,72,66,70,71,IPL27_074,West Indies,46,AL6,346,1.5cr,finisher
+Nitish Kumar Reddy,AR,F,65,65,65,65,65,65,65,65,65,IPL27_459,India,46,AL6,347,0.75cr,finisher
+Wanindu Hasaranga,AR,T,86,86,86,86,86,86,86,86,86,IPL27_015,Sri Lanka,46,AL6,348,2cr,finisher
+Wiaan Mulder,AR,T,65,65,65,65,65,65,65,65,65,IPL27_078,South Africa,46,AL6,349,2cr,finisher
+Zak Foulkes,AR,T,68,65,65,70,70,68,72,70,69,IPL27_186,New Zealand,46,AL6,350,1cr,finisher
+Harshal Patel,B,F,30,30,30,30,82,82,82,82,82,IPL27_322,India,47,FA6,351,1cr,
+Jayden Seales,B,T,37,30,33,36,65,65,66,68,65,IPL27_217,West Indies,47,FA6,352,1.5cr,
+Matthew Fisher,B,T,30,30,30,30,65,65,65,65,65,IPL27_191,New Zealand,47,FA6,353,1cr,
+Ottneil Baartman,B,T,38,30,35,35,80,76,75,71,80,IPL27_139,South Africa,47,FA6,354,1cr,
+Prasidh Krishna,B,F,30,30,30,30,85,85,85,85,85,IPL27_332,India,47,FA6,355,1.5cr,
+Reece Topley,B,T,42,30,31,41,80,78,68,82,80,IPL27_219,England,47,FA6,356,0.75cr,
+Shardul Thakur,B,F,30,30,30,30,65,65,65,65,65,IPL27_386,India,47,FA6,357,0.75cr,
+Khaleel Ahmed,B,F,32,30,30,32,68,68,70,67,68,IPL27_456,India,47,FA6,358,0.75cr,
+Harnoor Pannu,BA,F,65,65,65,65,30,30,30,30,65,IPL27_395,India,48,UBA6,359,0.3cr,middle order
+Jay Jain,BA,F,65,65,65,65,30,30,30,30,65,IPL27_146,India,48,UBA6,360,0.3cr,middle order
+Kodimela Himateja,BA,F,65,65,65,65,30,30,30,30,65,IPL27_093,India,48,UBA6,361,0.3cr,middle order
+Matthew de Villiers,BA,T,65,65,65,65,30,30,30,30,65,IPL27_223,South Africa,48,UBA6,362,0.3cr,middle order
+Musaif Ajaz,BA,F,65,65,65,65,30,30,30,30,65,IPL27_224,India,48,UBA6,363,0.3cr,middle order
+Parth Choudhary,BA,F,65,65,65,65,30,30,30,30,65,IPL27_195,India,48,UBA6,364,0.3cr,middle order
+Pukhraj Mann,BA,F,65,65,65,65,30,30,30,30,65,IPL27_035,India,48,UBA6,365,0.3cr,middle order
+Rahul Raj Namala,BA,F,65,65,65,65,30,30,30,30,65,IPL27_225,India,48,UBA6,366,0.3cr,middle order
+Kartik Yadav,AR,F,65,65,65,65,65,65,65,65,65,IPL27_153,India,49,UAL6,367,0.3cr,finisher
+Khilan Patel,AR,F,66,65,65,66,69,66,68,65,68,IPL27_040,India,49,UAL6,368,0.3cr,finisher
+Luckyraj Vaghela,AR,F,65,65,65,65,65,65,65,65,65,IPL27_271,India,49,UAL6,369,0.3cr,finisher
+M Hemanth Reddy,AR,F,65,65,65,65,65,65,65,65,65,IPL27_042,India,49,UAL6,370,0.3cr,finisher
+Madhav Singh Pathania,AR,F,65,65,65,65,65,65,65,65,65,IPL27_231,India,49,UAL6,371,0.3cr,finisher
+Manvanth Kumar,AR,F,67,66,67,66,65,65,65,65,66,IPL27_043,India,49,UAL6,372,0.3cr,middle order
+Maxwell Swaminathan,AR,F,65,65,65,65,65,65,65,65,65,IPL27_203,India,49,UAL6,373,0.3cr,finisher
+Mayank Rawat,AR,F,65,65,65,65,65,65,65,65,65,IPL27_249,India,49,UAL6,374,0.3cr,finisher
+Raj Limbani,B,F,30,30,30,30,65,65,65,65,65,IPL27_062,India,50,UFA6,375,0.3cr,
+Rakshan Readdi,B,F,30,30,30,30,65,65,65,65,65,IPL27_213,India,50,UFA6,376,0.3cr,
+Rishabh Rajput,B,F,30,30,30,30,65,65,65,65,65,IPL27_116,India,50,UFA6,377,0.3cr,
+Safvan Patel,B,F,34,34,30,30,65,65,65,65,65,IPL27_117,India,50,UFA6,378,0.3cr,
+Sahil Bhaskar,B,F,30,30,30,30,65,65,65,65,65,IPL27_171,India,50,UFA6,379,0.3cr,
+Satyanarayana Raju,B,F,30,30,30,30,65,65,65,65,65,IPL27_063,India,50,UFA6,380,0.3cr,
+Saurabh Dubey,B,F,30,30,30,30,65,65,65,65,65,IPL27_352,India,50,UFA6,381,0.3cr,
+Sayan Ghosh,B,F,30,30,30,30,65,65,65,65,65,IPL27_172,India,50,UFA6,382,0.3cr,
+Jaydev Unadkat,B,F,48,30,34,46,68,67,67,70,68,IPL27_024,India,51,FA7,383,1cr,
+Lizaad Williams,B,T,35,30,31,35,68,66,69,70,68,IPL27_190,South Africa,51,FA7,384,0.75cr,
+Mohammed Shami,B,F,42,30,31,42,83,89,79,80,83,IPL27_418,India,51,FA7,385,1cr,
+Xavier Bartlett,B,T,58,30,45,57,70,70,66,74,70,IPL27_407,Australia,51,FA7,386,0.75cr,
+Fazalhaq Farooqi,B,T,37,30,30,37,83,88,81,80,83,IPL27_137,Afghanistan,51,FA7,387,2cr,
+Deepak Chahar,B,F,48,30,37,45,80,86,77,78,80,IPL27_023,India,51,FA7,388,2cr,
+Mayank Yadav,B,F,30,30,30,30,79,79,79,79,79,IPL27_367,India,51,FA7,389,0.75cr,
+Kwena Maphaka,B,T,37,30,30,36,66,66,68,68,66,IPL27_189,South Africa,51,FA7,390,0.75cr,
+Rohan Kunnummal,BA,F,65,65,65,65,30,30,30,30,65,IPL27_196,India,52,UBA7,391,0.3cr,middle order
+S Sooraj Varma,BA,F,65,65,65,65,30,30,30,30,65,IPL27_241,India,52,UBA7,392,0.3cr,middle order
+Salman Nizar,BA,F,65,65,65,65,30,30,30,30,65,IPL27_198,India,52,UBA7,393,0.3cr,middle order
+Sarthak Ranjan,BA,F,65,65,65,65,30,30,30,30,65,IPL27_351,India,52,UBA7,394,0.3cr,middle order
+Shikhar Mohan,BA,F,65,65,65,65,30,30,30,30,65,IPL27_094,India,52,UBA7,395,0.3cr,middle order
+Shubham Dubey,BA,F,65,65,65,65,30,30,30,30,65,IPL27_424,India,52,UBA7,396,0.3cr,middle order
+Shubham Khajuria,BA,F,65,65,65,65,30,30,30,30,65,IPL27_242,India,52,UBA7,397,0.3cr,middle order
+Sumeir Zaveri,BA,F,65,65,65,65,30,30,30,30,65,IPL27_243,India,52,UBA7,398,0.3cr,middle order
+Md Kounain Quraishi,AR,F,65,65,65,65,65,65,65,65,65,IPL27_099,India,53,UAL7,399,0.3cr,finisher
+Mohit Ulva,AR,F,65,65,65,65,65,65,65,65,65,IPL27_154,India,53,UAL7,400,0.3cr,finisher
+Mopada Ravikiran,AR,F,65,65,65,65,65,65,65,65,65,IPL27_272,India,53,UAL7,401,0.3cr,finisher
+Musheer Khan,AR,F,65,65,65,65,66,65,66,65,66,IPL27_399,India,53,UAL7,402,0.3cr,finisher
+Nachiket Bhute,AR,F,65,65,65,65,65,65,65,65,65,IPL27_100,India,53,UAL7,403,0.3cr,finisher
+Pavan Shankar,AR,F,65,65,65,65,65,65,65,65,65,IPL27_279,India,53,UAL7,404,0.3cr,finisher
+Pugazhendi Akash,AR,F,65,65,65,65,65,65,65,65,65,IPL27_204,India,53,UAL7,405,0.3cr,finisher
+R Rajkumar,AR,F,65,65,65,65,65,65,65,65,65,IPL27_261,India,53,UAL7,406,0.3cr,finisher
+Sayed Irfan Aftab,B,F,30,30,30,30,65,65,65,65,65,IPL27_257,India,54,UFA7,407,0.3cr,
+Sunil Kumar,B,F,30,30,30,30,65,65,65,65,65,IPL27_258,India,54,UFA7,408,0.3cr,
+Tom Balkin,B,T,30,30,30,30,65,65,65,65,65,IPL27_173,Australia,54,UFA7,409,0.3cr,
+Vivek Shelar,B,F,30,30,30,30,65,65,65,65,65,IPL27_119,India,54,UFA7,410,0.3cr,
+Yash Thakur,B,F,30,30,30,30,67,75,65,66,67,IPL27_408,India,54,UFA7,411,0.3cr,
+Vaibhav Arora,B,F,36,30,32,34,67,67,67,70,67,IPL27_355,India,54,UFA7,412,0.3cr,
+Ishant Sharma,B,F,34,30,30,33,67,70,67,67,67,IPL27_114,India,54,UFA7,413,0.5cr,
+Kartik Tyagi,B,F,35,30,31,34,66,66,67,66,66,IPL27_345,India,54,UFA7,414,0.3cr,
+Anrich Nortje,B,T,44,30,34,42,80,83,82,75,80,IPL27_021,South Africa,55,FA8,415,2cr,
+Kyle Jamieson,B,T,49,30,40,46,66,66,71,65,66,IPL27_307,New Zealand,55,FA8,416,0.75cr,
+Avesh Khan,B,F,43,30,33,41,79,79,82,78,79,IPL27_022,India,55,FA8,417,2cr,
+Mukesh Kumar,B,F,35,30,30,35,66,66,74,65,66,IPL27_310,India,55,FA8,418,0.75cr,
+Azmatullah Omarzai,B,T,52,30,46,43,67,65,75,66,67,IPL27_391,Afghanistan,55,FA8,419,0.75cr,
+Romario Shepherd,B,T,83,31,69,82,82,88,81,81,82,IPL27_442,West Indies,55,FA8,420,1cr,
+Dilshan Madushanka,B,T,30,30,30,30,65,65,65,65,65,IPL27_136,Sri Lanka,55,FA8,421,0.75cr,
+Marco Jansen,B,T,60,30,52,55,85,87,84,84,85,IPL27_397,South Africa,55,FA8,422,1.5cr,
+Uday Saharan,BA,F,65,65,65,65,30,30,30,30,65,IPL27_038,India,56,UBA8,423,0.3cr,middle order
+Vaibhav Sooryavanshi,BA,F,88,88,88,88,30,30,30,30,88,IPL27_426,India,56,UBA8,424,0.3cr,opener
+Vihaan Malhotra,BA,F,65,65,65,65,30,30,30,30,65,IPL27_095,India,56,UBA8,425,0.3cr,middle order
+Yajas Sharma,BA,F,65,65,65,65,30,30,30,30,65,IPL27_199,India,56,UBA8,426,0.3cr,middle order
+Yash Bhatia,BA,F,65,65,65,65,30,30,30,30,65,IPL27_244,India,56,UBA8,427,0.3cr,middle order
+RS Ambrish,AR,F,65,65,65,65,65,65,65,65,65,IPL27_155,India,57,UAL8,428,0.3cr,finisher
+Rajandeep Singh,AR,F,65,65,65,65,65,65,65,65,65,IPL27_262,India,57,UAL8,429,0.3cr,finisher
+Ritik Tada,AR,F,65,65,65,65,65,65,65,65,65,IPL27_205,India,57,UAL8,430,0.3cr,finisher
+Rohan Rana,AR,F,65,65,65,65,65,65,65,65,65,IPL27_280,India,57,UAL8,431,0.3cr,finisher
+Sairaj Patil,AR,F,65,65,65,65,65,65,65,65,65,IPL27_232,India,57,UAL8,432,0.3cr,finisher
+Samant Jakhar,AR,F,65,65,65,65,65,65,65,65,65,IPL27_101,India,57,UAL8,433,0.3cr,finisher
+Sammar Gajjar,AR,F,65,65,65,65,65,65,65,65,65,IPL27_263,India,57,UAL8,434,0.3cr,finisher
+Sanvir Singh,AR,F,67,65,65,66,65,65,65,65,66,IPL27_102,India,57,UAL8,435,0.3cr,finisher
+Mukesh Choudhary,B,F,32,30,32,30,67,72,69,65,67,IPL27_292,India,58,UFA8,436,0.3cr,
+Ashok Sharma,B,F,32,30,32,31,66,65,66,70,66,IPL27_319,India,58,UFA8,437,0.3cr,
+Abhinandan Singh,B,F,30,30,30,30,66,65,67,67,66,IPL27_429,India,58,UFA8,438,0.3cr,
+Prince Yadav,B,F,44,30,36,39,66,70,70,65,66,IPL27_372,India,58,UFA8,439,0.3cr,
+Brijesh Sharma,B,F,32,30,30,32,67,65,69,69,67,IPL27_411,India,58,UFA8,440,0.3cr,
+Simarjeet Singh,B,F,33,30,31,33,66,67,68,66,66,IPL27_118,India,58,UFA8,441,0.3cr,
+Lalit Yadav,B,F,54,36,49,42,66,66,69,66,66,IPL27_237,India,58,UFA8,442,0.3cr,
+Yash Dayal,B,F,33,30,30,33,66,66,70,66,66,IPL27_448,India,58,UFA8,443,0.3cr,
+Tushar Deshpande,B,F,39,30,31,39,66,66,65,66,66,IPL27_027,India,59,FA9,444,1cr,
+T. Natarajan,B,F,32,30,30,32,82,85,81,83,82,IPL27_466,India,59,FA9,445,1cr,
+Akash Deep,B,F,33,30,31,33,65,66,65,65,65,IPL27_020,India,59,FA9,446,1cr,
+Shubhang Hegde,AR,F,65,65,65,65,65,65,65,65,65,IPL27_264,India,60,UAL9,447,0.3cr,finisher
+Siddhant Bansal,AR,F,65,65,65,65,65,65,65,65,65,IPL27_281,India,60,UAL9,448,0.3cr,finisher
+Sukhdeep Singh Bajwa,AR,F,65,65,65,65,65,65,65,65,65,IPL27_046,India,60,UAL9,449,0.3cr,finisher
+Sumit Sharma,AR,F,65,65,65,65,65,65,65,65,65,IPL27_282,India,60,UAL9,450,0.3cr,finisher
+Sunny Sandhu,AR,F,65,65,65,65,65,65,65,65,65,IPL27_206,India,60,UAL9,451,0.3cr,finisher
+Tripurana Vijay,AR,F,65,65,65,65,66,65,66,65,66,IPL27_314,India,60,UAL9,452,0.3cr,finisher
+Tripuresh Singh,AR,F,65,65,65,65,65,65,65,65,65,IPL27_156,India,60,UAL9,453,0.3cr,finisher
+Vanshaj Sharma,AR,F,65,65,65,65,65,65,65,65,65,IPL27_265,India,60,UAL9,454,0.3cr,finisher
+Mohd. Arshad Khan,B,F,30,30,30,30,65,65,65,65,65,IPL27_330,India,61,UFA9,455,0.3cr,
+Gurjapneet Singh,B,F,30,30,30,30,65,66,65,66,65,IPL27_287,India,61,UFA9,456,0.3cr,
+Sandeep Sharma,B,F,37,30,30,36,82,83,82,82,82,IPL27_423,India,61,UFA9,457,0.3cr,
+Vyshak Vijaykumar,B,F,30,30,30,30,65,65,65,65,65,IPL27_406,India,61,UFA9,458,0.3cr,
+Varun Bisht,AR,F,65,65,65,65,65,65,65,65,65,IPL27_157,India,62,UAL10,459,0.3cr,finisher
+Vikalp Tiwari,AR,F,65,65,65,65,65,65,65,65,65,IPL27_047,India,62,UAL10,460,0.3cr,finisher
+Yash Dabas,AR,F,65,65,65,65,65,65,65,65,65,IPL27_266,India,62,UAL10,461,0.3cr,finisher
+Yash Kadam,AR,F,65,65,65,65,65,65,65,65,65,IPL27_207,India,62,UAL10,462,0.3cr,finisher
+Yash Rathod,AR,F,65,65,65,65,65,65,65,65,65,IPL27_274,India,62,UAL10,463,0.3cr,finisher
+Yuvraj Chaudhary,AR,F,65,65,65,65,65,65,65,65,65,IPL27_252,India,62,UAL10,464,0.3cr,finisher
+Yudhvir Singh,AR,F,66,65,65,66,67,71,66,66,67,IPL27_103,India,62,UAL10,465,0.3cr,finisher
+Mangesh Yadav,AR,F,65,65,65,65,65,65,65,65,65,IPL27_098,India,62,UAL10,466,0.3cr,finisher

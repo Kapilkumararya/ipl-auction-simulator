@@ -1,104 +1,120 @@
 import { useEffect, useState } from "react";
-import { Shield, Trophy } from "lucide-react";
+import { RefreshCw, Trophy, Users } from "lucide-react";
 import { teamsApi } from "../api/client";
+import { Badge, Button, CountryChip, MoneyText, RoleBadge, TeamChip } from "../components/ui";
 import { formatLakhs } from "../utils/currency";
+import { teamColor } from "../utils/teams";
 
-function TeamRosterCard({ team, label }) {
+const ROLE_ORDER = ["WK", "BAT", "AR", "BOWL"];
+const ROLE_LABEL = { WK: "Wicketkeepers", BAT: "Batters", AR: "All-rounders", BOWL: "Bowlers" };
+
+function groupByRole(players) {
+  const groups = {};
+  players.forEach((p) => {
+    (groups[p.role] ??= []).push(p);
+  });
+  Object.values(groups).forEach((list) => list.sort((a, b) => b.bought_price - a.bought_price));
+  const known = ROLE_ORDER.filter((r) => groups[r]);
+  const other = Object.keys(groups).filter((r) => !ROLE_ORDER.includes(r));
+  return [...known, ...other].map((role) => ({ role, players: groups[role] }));
+}
+
+function TeamDetail({ team, isLatest }) {
+  const total = team.total_spent + team.remaining_purse;
+  const spentPct = total > 0 ? Math.max(0, Math.min(100, (team.total_spent / total) * 100)) : 0;
+  const spendByRole = {};
+  team.players.forEach((p) => {
+    spendByRole[p.role] = (spendByRole[p.role] ?? 0) + p.bought_price;
+  });
+
   return (
-    <div className="card">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: "1rem",
-          marginBottom: "1rem",
-        }}
-      >
+    <article className="squad" style={{ "--team": teamColor(team.team_name) }}>
+      <header className="squad__head">
         <div>
-          {label && (
-            <div
-              className="coming-soon-pill"
-              style={{
-                display: "inline-block",
-                marginBottom: "0.4rem",
-                background: "rgba(245, 158, 11, 0.16)",
-                color: "#fcd34d",
-                borderColor: "rgba(245, 158, 11, 0.4)",
-              }}
-            >
-              {label}
-            </div>
+          {isLatest && <Badge tone="gold">Latest squad</Badge>}
+          <div className="squad__name">
+            <TeamChip teamName={team.team_name} size="lg" />
+          </div>
+          <div className="muted squad__date">{new Date(team.created_at).toLocaleString()}</div>
+        </div>
+        <dl className="squad__stats">
+          <div>
+            <dt className="eyebrow">Players</dt>
+            <dd>{team.player_count}</dd>
+          </div>
+          <div>
+            <dt className="eyebrow">Overseas</dt>
+            <dd>{team.overseas_count}</dd>
+          </div>
+          <div>
+            <dt className="eyebrow">Spent</dt>
+            <dd>
+              <MoneyText lakhs={team.total_spent} tone="plain" />
+            </dd>
+          </div>
+          <div>
+            <dt className="eyebrow">Left</dt>
+            <dd>
+              <MoneyText lakhs={team.remaining_purse} tone="plain" />
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <div className="squad__body">
+        <section aria-label="Spend breakdown" className="squad__spend">
+          <div className="spend-bar spend-bar--lg" aria-hidden="true">
+            <span className="spend-bar__spent" style={{ width: `${spentPct}%` }} />
+          </div>
+          <div className="spend-legend">
+            <span>
+              Spent <MoneyText lakhs={team.total_spent} size="sm" />
+            </span>
+            <span>
+              Left <MoneyText lakhs={team.remaining_purse} size="sm" tone="plain" />
+            </span>
+          </div>
+          <ul className="role-spend">
+            {ROLE_ORDER.filter((r) => team.role_breakdown?.[r] || spendByRole[r]).map((r) => {
+              const pct = team.total_spent > 0 ? ((spendByRole[r] ?? 0) / team.total_spent) * 100 : 0;
+              return (
+                <li key={r}>
+                  <RoleBadge role={r} size="sm" />
+                  <span className="role-spend__count">{team.role_breakdown?.[r] ?? 0}</span>
+                  <span className="role-spend__bar">
+                    <span style={{ width: `${pct}%` }} />
+                  </span>
+                  <MoneyText lakhs={spendByRole[r] ?? 0} size="sm" />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section aria-label="Squad" className="squad__list">
+          {team.players.length === 0 ? (
+            <p className="muted">No players were bought for this squad.</p>
+          ) : (
+            groupByRole(team.players).map((g) => (
+              <div key={g.role} className="squad-group">
+                <span className="squad-group__label">
+                  {(ROLE_LABEL[g.role] ?? g.role).toUpperCase()} · {g.players.length}
+                </span>
+                <ul className="squad__players">
+                  {g.players.map((p) => (
+                    <li key={p.player_id}>
+                      <span className="squad__player">{p.name}</span>
+                      <CountryChip country={p.country} isOverseas={p.is_overseas} />
+                      <MoneyText lakhs={p.bought_price} size="sm" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
           )}
-          <h2 style={{ margin: 0 }}>{team.team_name}</h2>
-          <div className="muted" style={{ fontSize: "0.86rem", marginTop: "0.25rem" }}>
-            Created {new Date(team.created_at).toLocaleString()} • {team.player_count} players (
-            {team.overseas_count} overseas)
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: "1.25rem", textAlign: "right" }}>
-          <div>
-            <div className="muted" style={{ fontSize: "0.75rem", textTransform: "uppercase" }}>
-              Total Spent
-            </div>
-            <div className="mono" style={{ fontWeight: 800, fontSize: "1.15rem", color: "var(--primary)" }}>
-              {formatLakhs(team.total_spent)}
-            </div>
-          </div>
-          <div>
-            <div className="muted" style={{ fontSize: "0.75rem", textTransform: "uppercase" }}>
-              Purse Left
-            </div>
-            <div className="mono" style={{ fontWeight: 800, fontSize: "1.15rem", color: "var(--success)" }}>
-              {formatLakhs(team.remaining_purse)}
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
-
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-        {Object.entries(team.role_breakdown || {}).map(([role, count]) => (
-          <span key={role} className={`role-badge role-${role}`}>
-            {role}: {count}
-          </span>
-        ))}
-      </div>
-
-      {team.players.length === 0 ? (
-        <p className="muted">No players were drafted into this squad.</p>
-      ) : (
-        <div style={{ overflowX: "auto" }}>
-          <table className="roster-table">
-            <thead>
-              <tr>
-                <th>Player</th>
-                <th>Role</th>
-                <th>Country</th>
-                <th style={{ textAlign: "right" }}>Price</th>
-              </tr>
-            </thead>
-            <tbody>
-              {team.players.map((p) => (
-                <tr key={p.player_id}>
-                  <td style={{ fontWeight: 600 }}>{p.name}</td>
-                  <td>
-                    <span className={`role-badge role-${p.role}`}>{p.role}</span>
-                  </td>
-                  <td>
-                    {p.country} {p.is_overseas ? "(OS)" : ""}
-                  </td>
-                  <td className="mono" style={{ textAlign: "right", fontWeight: 700 }}>
-                    {formatLakhs(p.bought_price)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+    </article>
   );
 }
 
@@ -108,6 +124,8 @@ export function MyTeamsPage({ onGoLobby }) {
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [loadingId, setLoadingId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,103 +155,98 @@ export function MyTeamsPage({ onGoLobby }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   async function handleSelectTeam(teamId) {
+    setLoadingId(teamId);
     try {
       const detail = await teamsApi.getById(teamId);
       setSelectedTeam(detail);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoadingId(null);
     }
   }
 
   if (loading) {
-    return <div className="card muted">Loading your saved squads...</div>;
+    return (
+      <div className="teams-page" aria-busy="true">
+        <h1 className="page-title">My Teams</h1>
+        <div className="teams-page__grid">
+          <div className="skeleton skeleton--list" />
+          <div className="skeleton skeleton--detail" />
+        </div>
+        <span className="sr-only">Loading your saved squads</span>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="error-banner">{error}</div>;
+    return (
+      <div className="empty">
+        <h1 className="page-title">Couldn't load your squads</h1>
+        <p className="field__error" role="alert">
+          {error}
+        </p>
+        <Button variant="live" size="lg" icon={RefreshCw} onClick={() => setReloadKey((k) => k + 1)}>
+          Try again
+        </Button>
+      </div>
+    );
   }
 
   if (teams.length === 0) {
     return (
-      <div className="card" style={{ textAlign: "center", padding: "2.5rem" }}>
-        <Trophy size={40} color="var(--primary)" style={{ marginBottom: "0.75rem" }} />
-        <h2 style={{ margin: "0 0 0.4rem 0" }}>No Saved Teams Yet</h2>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Complete an auction room from start to finish to permanently save your drafted squad here.
-        </p>
-        <button type="button" className="btn btn-primary" onClick={onGoLobby}>
-          Go to Lobby
-        </button>
+      <div className="empty">
+        <Trophy size={40} aria-hidden="true" />
+        <h1 className="page-title">No squads yet</h1>
+        <p className="muted">Finish an auction and your squad is saved here automatically.</p>
+        <Button variant="live" size="lg" icon={Users} onClick={onGoLobby}>
+          Go to the lobby
+        </Button>
       </div>
     );
   }
 
   return (
-    <div style={{ display: "grid", gap: "1.35rem" }}>
-      {selectedTeam && (
-        <TeamRosterCard
-          team={selectedTeam}
-          label={latestTeam && selectedTeam.id === latestTeam.id ? "Latest Drafted Squad" : "Saved Squad"}
-        />
-      )}
+    <div className="teams-page">
+      <h1 className="page-title">My Teams</h1>
+      <div className="teams-page__grid">
+        <nav aria-label="Saved squads" className="history">
+          <div className="section-head">
+            <h2 className="section-title">History</h2>
+            <span className="muted tabular">{teams.length}</span>
+          </div>
+          <ul>
+            {teams.map((t) => {
+              const isSelected = selectedTeam?.id === t.id;
+              return (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    className={`history__item ${isSelected ? "is-selected" : ""}`}
+                    style={{ "--team": teamColor(t.team_name) }}
+                    aria-current={isSelected ? "true" : undefined}
+                    onClick={() => handleSelectTeam(t.id)}
+                    disabled={loadingId === t.id}
+                  >
+                    <TeamChip teamName={t.team_name} size="sm" />
+                    <span className="history__meta">
+                      {new Date(t.created_at).toLocaleDateString()} · {t.player_count} players · OS{" "}
+                      {t.overseas_count}
+                    </span>
+                    <span className="history__spent">{formatLakhs(t.total_spent)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-      <div className="card">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "0.75rem",
-            marginBottom: "0.85rem",
-          }}
-        >
-          <h3 className="card-title" style={{ margin: 0 }}>
-            All Saved Squads ({teams.length})
-          </h3>
-          <span className="muted" style={{ fontSize: "0.84rem", display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-            <Shield size={14} color="var(--accent)" />
-            Match Simulator (Coming Soon) will let you pit any two saved squads against each other.
-          </span>
-        </div>
-
-        <div style={{ display: "grid", gap: "0.6rem", maxHeight: "340px", overflowY: "auto" }}>
-          {teams.map((t) => {
-            const isSelected = selectedTeam?.id === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                className={`team-row ${isSelected ? "leading" : ""}`}
-                style={{
-                  textAlign: "left",
-                  width: "100%",
-                  cursor: "pointer",
-                  color: "var(--text)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "1rem",
-                }}
-                onClick={() => handleSelectTeam(t.id)}
-              >
-                <div>
-                  <div style={{ fontWeight: 700 }}>{t.team_name}</div>
-                  <div className="muted" style={{ fontSize: "0.8rem" }}>
-                    {new Date(t.created_at).toLocaleString()} • {t.player_count} players (
-                    {t.overseas_count} OS)
-                  </div>
-                </div>
-                <div className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
-                  {formatLakhs(t.total_spent)} spent
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {selectedTeam && (
+          <TeamDetail team={selectedTeam} isLatest={latestTeam && selectedTeam.id === latestTeam.id} />
+        )}
       </div>
     </div>
   );

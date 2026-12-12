@@ -346,7 +346,7 @@ export function LiveAuctionPage({
                   </div>
                 </div>
 
-                <div className="scoreboard">
+                <div className={`scoreboard ${leaderColor ? "has-leader" : ""}`}>
                   <div className="scoreboard__bid">
                     <div className="eyebrow">
                       {roomState.current_bid !== null ? "Current bid" : "Opening bid"}

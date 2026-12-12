@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { authApi, setStoredToken } from "../api/client";
+import { Button } from "../components/ui";
+import { TEAMS } from "../utils/teams";
 
 export function AuthPage({ onAuthenticated }) {
   const [mode, setMode] = useState("login");
@@ -7,6 +10,7 @@ export function AuthPage({ onAuthenticated }) {
   const [email, setEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -28,50 +32,58 @@ export function AuthPage({ onAuthenticated }) {
     }
   }
 
+  function switchMode(next) {
+    setMode(next);
+    setError(null);
+  }
+
   return (
-    <div className="auth-wrapper">
-      <div className="card">
-        <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.2rem" }}>
+    <div className="auth">
+      <section className="auth__poster" aria-hidden="true">
+        <div className="auth__wall">
+          {TEAMS.map((t) => (
+            <span key={t.code} style={{ "--team": t.color }}>
+              {t.code}
+            </span>
+          ))}
+        </div>
+        <div className="auth__headline">
+          <span>Ten franchises.</span>
+          <span>One purse each.</span>
+          <span className="auth__gold">Every bid live.</span>
+        </div>
+      </section>
+
+      <section className="auth__panel">
+        <div className="tabs" role="tablist" aria-label="Account">
           <button
             type="button"
-            className={`btn ${mode === "login" ? "btn-primary" : "btn-secondary"}`}
-            style={{ flex: 1 }}
-            onClick={() => {
-              setMode("login");
-              setError(null);
-            }}
+            role="tab"
+            aria-selected={mode === "login"}
+            className="tabs__tab"
+            onClick={() => switchMode("login")}
           >
-            Log In
+            Log in
           </button>
           <button
             type="button"
-            className={`btn ${mode === "register" ? "btn-primary" : "btn-secondary"}`}
-            style={{ flex: 1 }}
-            onClick={() => {
-              setMode("register");
-              setError(null);
-            }}
+            role="tab"
+            aria-selected={mode === "register"}
+            className="tabs__tab"
+            onClick={() => switchMode("register")}
           >
             Register
           </button>
         </div>
 
-        <h2 className="card-title">
-          {mode === "login" ? "Welcome back to the Auction Room" : "Create your Franchise Owner Account"}
-        </h2>
-        <p className="muted" style={{ marginTop: 0, marginBottom: "1.1rem", fontSize: "0.9rem" }}>
+        <h1 className="page-title">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+        <p className="muted auth__sub">
           {mode === "login"
-            ? "Sign in to host or join live multiplayer IPL auctions."
-            : "Your drafted squads are permanently saved under My Teams."}
+            ? "Sign in to host a room or join one with a code."
+            : "Your squads are saved to My Teams after every auction."}
         </p>
 
-        {error && (
-          <div className="error-banner" style={{ marginBottom: "1rem" }}>
-            {error}
-          </div>
-        )}
-
-        <form className="form-grid" onSubmit={handleSubmit}>
+        <form className="form" onSubmit={handleSubmit} noValidate={false}>
           {mode === "register" ? (
             <>
               <div className="field">
@@ -79,61 +91,83 @@ export function AuthPage({ onAuthenticated }) {
                 <input
                   id="reg-username"
                   type="text"
+                  autoComplete="username"
                   required
                   minLength={3}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. captain_ms"
                 />
+                <span className="field__help">At least 3 characters. Other players see this.</span>
               </div>
               <div className="field">
                 <label htmlFor="reg-email">Email</label>
                 <input
                   id="reg-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
                 />
               </div>
             </>
           ) : (
             <div className="field">
-              <label htmlFor="login-id">Username or Email</label>
+              <label htmlFor="login-id">Username or email</label>
               <input
                 id="login-id"
                 type="text"
+                autoComplete="username"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="username or email"
               />
             </div>
           )}
 
           <div className="field">
             <label htmlFor="auth-password">Password</label>
-            <input
-              id="auth-password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-            />
+            <div className="field__affix">
+              <input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={error ? "auth-error" : undefined}
+              />
+              <button
+                type="button"
+                className="field__toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
+            {mode === "register" && <span className="field__help">At least 6 characters.</span>}
           </div>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting
-              ? "Please wait..."
-              : mode === "login"
-              ? "Sign In"
-              : "Create Account"}
-          </button>
+          {error && (
+            <p className="field__error" id="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            variant="live"
+            size="lg"
+            block
+            loading={submitting}
+            icon={mode === "login" ? LogIn : UserPlus}
+          >
+            {mode === "login" ? "Sign in" : "Create account"}
+          </Button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }
