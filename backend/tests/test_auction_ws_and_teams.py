@@ -39,11 +39,11 @@ async def test_concurrent_bids_race_condition_guarded_by_lock(
         "/api/rooms",
         headers={"Authorization": f"Bearer {u1['access_token']}"},
         json={
-            "team_name": "Titans",
+            "team_name": "GT",
             "starting_purse": 5000,
-            "min_squad_size": 1,
-            "max_squad_size": 5,
-            "max_overseas": 2,
+            "min_squad_size": 11,
+            "max_squad_size": 15,
+            "max_overseas": 4,
             "default_bid_timer": 10,
         },
     ).json()
@@ -51,7 +51,7 @@ async def test_concurrent_bids_race_condition_guarded_by_lock(
     client.post(
         f"/api/rooms/{code}/join",
         headers={"Authorization": f"Bearer {u2['access_token']}"},
-        json={"team_name": "Royals"},
+        json={"team_name": "RR"},
     )
 
     manager = client.app.state.auction_manager
@@ -84,11 +84,11 @@ async def test_full_2_set_auction_completion_and_saved_teams(
         "/api/rooms",
         headers={"Authorization": f"Bearer {u1['access_token']}"},
         json={
-            "team_name": "Knight Riders",
-            "starting_purse": 2000,
-            "min_squad_size": 1,
-            "max_squad_size": 4,
-            "max_overseas": 2,
+            "team_name": "KKR",
+            "starting_purse": 5000,
+            "min_squad_size": 11,
+            "max_squad_size": 15,
+            "max_overseas": 4,
             "default_bid_timer": 10,
         },
     ).json()
@@ -96,7 +96,7 @@ async def test_full_2_set_auction_completion_and_saved_teams(
     client.post(
         f"/api/rooms/{code}/join",
         headers={"Authorization": f"Bearer {u2['access_token']}"},
-        json={"team_name": "Sunrisers"},
+        json={"team_name": "SRH"},
     )
 
     with (
@@ -191,7 +191,7 @@ async def test_full_2_set_auction_completion_and_saved_teams(
     )
     assert u1_latest.status_code == 200
     latest_data = u1_latest.json()
-    assert latest_data["team_name"] == "Knight Riders"
+    assert latest_data["team_name"] == "KKR"
     assert len(latest_data["players"]) == 2
 
     u2_latest = client.get(
@@ -223,11 +223,11 @@ async def test_reconnect_snapshot_and_host_disconnect_failover(
         "/api/rooms",
         headers={"Authorization": f"Bearer {u1['access_token']}"},
         json={
-            "team_name": "Capitals",
+            "team_name": "DC",
             "starting_purse": 5000,
-            "min_squad_size": 1,
-            "max_squad_size": 5,
-            "max_overseas": 2,
+            "min_squad_size": 11,
+            "max_squad_size": 15,
+            "max_overseas": 4,
             "default_bid_timer": 20,
         },
     ).json()
@@ -235,7 +235,7 @@ async def test_reconnect_snapshot_and_host_disconnect_failover(
     client.post(
         f"/api/rooms/{code}/join",
         headers={"Authorization": f"Bearer {u2['access_token']}"},
-        json={"team_name": "Giants"},
+        json={"team_name": "LSG"},
     )
 
     with client.websocket_connect(f"/ws/rooms/{code}?token={u2['access_token']}") as ws2:
@@ -256,7 +256,7 @@ async def test_reconnect_snapshot_and_host_disconnect_failover(
                 headers={"Authorization": f"Bearer {u2['access_token']}"},
             ).json()
             assert snap["current_bid"] == new_ev["required_next_bid"]
-            assert snap["highest_bidder_team_name"] == "Giants"
+            assert snap["highest_bidder_team_name"] == "LSG"
 
         # Host (ws1) disconnected mid-auction; wait past host_grace_seconds (0.15s in fixture)
         time.sleep(0.3)

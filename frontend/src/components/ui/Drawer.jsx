@@ -3,7 +3,7 @@ import { useId } from "react";
 import { useDialog } from "./useDialog";
 
 /** Bottom sheet on small screens, right-side panel on wide screens. */
-export function Drawer({ open, onClose, title, children }) {
+export function Drawer({ open, onClose, title, children, wide = false }) {
   const panelRef = useDialog(open, onClose);
   const titleId = useId();
   if (!open) return null;
@@ -11,7 +11,7 @@ export function Drawer({ open, onClose, title, children }) {
     <div className="ui-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div
         ref={panelRef}
-        className="ui-drawer"
+        className={`ui-drawer ${wide ? "ui-drawer--wide" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

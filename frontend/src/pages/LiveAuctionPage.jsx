@@ -4,6 +4,7 @@ import {
   Crown,
   Eye,
   Gavel,
+  ListOrdered,
   Globe,
   LogOut,
   Pause,
@@ -13,6 +14,7 @@ import {
   Wallet,
   WifiOff,
 } from "lucide-react";
+import { AuctionStats } from "../components/auction/AuctionStats";
 import { BidFeed } from "../components/auction/BidFeed";
 import { ResultsView } from "../components/auction/ResultsView";
 import { SoldMoment } from "../components/auction/SoldMoment";
@@ -33,7 +35,7 @@ import {
 import { formatLakhs } from "../utils/currency";
 import { teamColor } from "../utils/teams";
 
-const MOMENT_MS = 1600;
+const MOMENT_MS = 2200;
 
 function initials(name) {
   const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -89,6 +91,7 @@ export function LiveAuctionPage({
   onLeaveRoom,
 }) {
   const [teamsOpen, setTeamsOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [moment, setMoment] = useState(null);
   const [announcement, setAnnouncement] = useState("");
   const isNarrow = useIsNarrow();
@@ -137,70 +140,74 @@ export function LiveAuctionPage({
     hasPassed;
   // ---- end of unchanged logic ----
 
-  // Remember the last player on the block, so the SOLD moment can name them
-  // after the socket hook has cleared current_player.
-  const lastLotRef = useRef(null);
-  if (player) {
-    lastLotRef.current = {
-      player,
-      bid: roomState.current_bid,
-      teamName: roomState.highest_bidder_team_name,
-    };
-  }
-
-  // Fire the SOLD / UNSOLD moment from new bidLog entries.
+  // Fire the SOLD / UNSOLD moment from new bidLog entries. The server sends
+  // PLAYER_SOLD and the next NEW_PLAYER back to back, so React can batch them
+  // into one render: scan every entry added since the last run, and read the
+  // player from the log line itself (current_player is already the next lot).
   const seenLogIdRef = useRef(bidLog[0]?.id ?? null);
   const participantsRef = useRef(roomState.participants);
   participantsRef.current = roomState.participants;
+  const momentTimerRef = useRef(null);
 
   useEffect(() => {
-    const latest = bidLog[0];
-    if (!latest || latest.id === seenLogIdRef.current) return undefined;
-    seenLogIdRef.current = latest.id;
+    const fresh = [];
+    for (const entry of bidLog) {
+      if (entry.id === seenLogIdRef.current) break;
+      fresh.push(entry);
+    }
+    if (bidLog[0]) seenLogIdRef.current = bidLog[0].id;
 
-    const isSold = latest.tone === "sold" && latest.text.startsWith("SOLD!");
-    const isUnsold = latest.tone === "unsold";
-    if (!isSold && !isUnsold) return undefined;
+    // Newest first: the most recent SOLD/UNSOLD wins.
+    const hit = fresh.find(
+      (e) => (e.tone === "sold" && e.text.startsWith("SOLD! ")) || e.tone === "unsold"
+    );
+    if (!hit) return;
 
-    const lot = lastLotRef.current;
     let next;
-    if (isSold) {
-      let teamName = lot?.teamName ?? null;
-      let price = lot?.bid ?? null;
-      const roomPlayerId = lot?.player?.room_player_id;
-      if (roomPlayerId != null) {
-        participantsRef.current.forEach((p) => {
-          const bought = p.bought_players.find((bp) => bp.room_player_id === roomPlayerId);
-          if (bought) {
-            teamName = p.team_name;
-            price = bought.sold_price;
-          }
-        });
+    if (hit.tone === "sold") {
+      const m = hit.text.match(/^SOLD! (.+) → (.+) for .+$/);
+      const playerName = m?.[1] ?? null;
+      const teamName = m?.[2] ?? null;
+      let price = null;
+      const buyer = participantsRef.current.find((p) => p.team_name === teamName);
+      if (buyer) {
+        const bought = [...buyer.bought_players].reverse().find((bp) => bp.name === playerName);
+        if (bought) price = bought.sold_price;
       }
-      next = { kind: "sold", playerName: lot?.player?.name, teamName, price };
+      next = { kind: "sold", playerName, teamName, price };
       setAnnouncement(
-        `Sold: ${lot?.player?.name ?? "player"}${teamName ? ` to ${teamName}` : ""}${
+        `Sold: ${playerName ?? "player"}${teamName ? ` to ${teamName}` : ""}${
           price != null ? ` for ${formatLakhs(price)}` : ""
         }`
       );
     } else {
-      next = { kind: "unsold", playerName: lot?.player?.name };
-      setAnnouncement(`Unsold: ${lot?.player?.name ?? "player"}`);
+      const playerName = hit.text.replace(/^UNSOLD: /, "");
+      next = { kind: "unsold", playerName };
+      setAnnouncement(`Unsold: ${playerName}`);
     }
     setMoment(next);
-    const t = setTimeout(() => setMoment(null), MOMENT_MS);
-    return () => clearTimeout(t);
+    clearTimeout(momentTimerRef.current);
+    momentTimerRef.current = setTimeout(() => setMoment(null), MOMENT_MS);
   }, [bidLog]);
+
+  useEffect(() => () => clearTimeout(momentTimerRef.current), []);
 
   // Keyboard: B to bid, P to pass (not while typing or with a dialog open).
   const bidRef = useRef(null);
-  bidRef.current = { bidDisabledReason, passDisabled, requiredNextBid, onPlaceBid, onPassPlayer, teamsOpen };
+  bidRef.current = {
+    bidDisabledReason,
+    passDisabled,
+    requiredNextBid,
+    onPlaceBid,
+    onPassPlayer,
+    dialogOpen: teamsOpen || statsOpen,
+  };
   useEffect(() => {
     function onKey(e) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
       const s = bidRef.current;
-      if (s.teamsOpen) return;
+      if (s.dialogOpen) return;
       const key = e.key.toLowerCase();
       if (key === "b" && !s.bidDisabledReason) {
         e.preventDefault();
@@ -274,6 +281,9 @@ export function LiveAuctionPage({
         </span>
         <span className="strip__actions">
           {!myParticipant && <Badge tone="neutral" icon={Eye}>Spectating</Badge>}
+          <Button variant="ghost" size="sm" icon={ListOrdered} onClick={() => setStatsOpen(true)}>
+            Stats
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -319,7 +329,7 @@ export function LiveAuctionPage({
           <section className="stage" aria-label="Player on the block">
             {player ? (
               <>
-                <div className="stage__player">
+                <div className="stage__player" key={player.room_player_id}>
                   <span className={`avatar ui-role--${player.role}`} aria-hidden="true">
                     {initials(player.name)}
                   </span>
@@ -346,7 +356,7 @@ export function LiveAuctionPage({
                   </div>
                 </div>
 
-                <div className="scoreboard">
+                <div className={`scoreboard ${leaderColor ? "has-leader" : ""}`}>
                   <div className="scoreboard__bid">
                     <div className="eyebrow">
                       {roomState.current_bid !== null ? "Current bid" : "Opening bid"}
@@ -512,6 +522,10 @@ export function LiveAuctionPage({
 
       <Drawer open={teamsOpen} onClose={() => setTeamsOpen(false)} title="Teams">
         <TeamsList roomState={roomState} myParticipantId={myParticipant?.id} />
+      </Drawer>
+
+      <Drawer open={statsOpen} onClose={() => setStatsOpen(false)} title="Auction stats" wide>
+        <AuctionStats roomState={roomState} bidLog={bidLog} />
       </Drawer>
 
       {/* Screen reader announcements */}

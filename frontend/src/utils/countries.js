@@ -12,6 +12,7 @@ const COUNTRIES = {
   Netherlands: { code: "NED", flag: "🇳🇱" },
   Ireland: { code: "IRE", flag: "🇮🇪" },
   Zimbabwe: { code: "ZIM", flag: "🇿🇼" },
+  USA: { code: "USA", flag: "🇺🇸" },
 };
 
 /** { code, flag } for a full country name. Unknown names fall back to 3 letters. */
