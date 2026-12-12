@@ -99,17 +99,12 @@ export function LobbyPage({ onEnterRoom, currentUser, lastRoomCode }) {
   const [rejoining, setRejoining] = useState(false);
   const [rejoinError, setRejoinError] = useState(null);
 
-  async function rejoin(code, team) {
-    setRejoining(true);
+  // You're already a team in this room (we checked with GET /state), so no
+  // join call is needed: the live socket accepts any team in the room.
+  function rejoin(code) {
     setRejoinError(null);
-    try {
-      const room = await roomsApi.join(code, { team_name: team });
-      onEnterRoom(room.code);
-    } catch (err) {
-      setRejoinError(err.message);
-    } finally {
-      setRejoining(false);
-    }
+    setRejoining(true);
+    onEnterRoom(code);
   }
   const { errors: ruleErrors, payload: rulesPayload } = validateRules(rules);
 
@@ -148,7 +143,7 @@ export function LobbyPage({ onEnterRoom, currentUser, lastRoomCode }) {
       return;
     }
     if (peek.status === "mine") {
-      await rejoin(joinCode, peek.myTeam);
+      rejoin(joinCode);
       return;
     }
     if (!joinTeamName) {
@@ -194,7 +189,7 @@ export function LobbyPage({ onEnterRoom, currentUser, lastRoomCode }) {
             size="lg"
             icon={RotateCcw}
             loading={rejoining}
-            onClick={() => rejoin(rejoinable.code, rejoinable.team)}
+            onClick={() => rejoin(rejoinable.code)}
           >
             Rejoin as {rejoinable.team}
           </Button>

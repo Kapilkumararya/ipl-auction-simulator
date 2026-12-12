@@ -6,6 +6,12 @@ import { RoleBadge } from "../ui/RoleBadge";
 import { TeamChip } from "../ui/TeamChip";
 import { teamColor } from "../../utils/teams";
 
+// Squad order: wicketkeepers, batters, all-rounders, bowlers; priciest first within a role.
+const ROLE_RANK = { WK: 0, BAT: 1, AR: 2, BOWL: 3 };
+function byRole(a, b) {
+  return (ROLE_RANK[a.role] ?? 9) - (ROLE_RANK[b.role] ?? 9) || b.sold_price - a.sold_price;
+}
+
 export function TeamsList({ roomState, myParticipantId }) {
   const [expandedId, setExpandedId] = useState(null);
 
@@ -69,7 +75,7 @@ export function TeamsList({ roomState, myParticipantId }) {
                 {p.bought_players.length === 0 ? (
                   <li className="team__squad-empty">No players bought yet</li>
                 ) : (
-                  p.bought_players.map((bp) => (
+                  [...p.bought_players].sort(byRole).map((bp) => (
                     <li key={bp.room_player_id}>
                       <RoleBadge role={bp.role} size="sm" />
                       <span className="team__squad-name">

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Literal
 
 from fastapi import HTTPException, WebSocket
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
@@ -127,6 +127,15 @@ class RoomRuntimeState:
     # Teams offline past the grace period; they don't hold up a lot.
     away_participant_ids: set[int] = field(default_factory=set)
     away_tasks: dict[int, asyncio.Task] = field(default_factory=dict)
+    # Paused automatically because fewer than two teams were online.
+    auto_paused: bool = False
+
+    def online_team_count(self) -> int:
+        return sum(
+            1
+            for uid, sockets in self.connections.items()
+            if sockets and uid in self.participants_by_user
+        )
 
     def skipped_participant_ids(self) -> set[int]:
         """Teams that can't bid on this lot right now: passed or offline."""
@@ -487,6 +496,10 @@ class AuctionManager:
                 away_task.cancel()
             state.away_participant_ids.discard(state.participants_by_user[user_id])
 
+            resume_events: list[dict[str, Any]] = []
+            if state.auto_paused and state.status == "PAUSED" and state.online_team_count() >= 2:
+                await self._auto_resume_unlocked(state, resume_events)
+
             snapshot = await self._build_snapshot_unlocked(state)
 
         await self._send_safe(websocket, {"type": "ROOM_SNAPSHOT", "data": snapshot})
@@ -499,6 +512,8 @@ class AuctionManager:
             },
             exclude_ws=websocket,
         )
+        for ev in resume_events:
+            await self._broadcast(state, ev)
         return state
 
     async def disconnect(self, code: str, user_id: int, websocket: WebSocket) -> None:
@@ -562,26 +577,69 @@ class AuctionManager:
                 return
             state.away_participant_ids.add(pid)
 
-            if state.status != "IN_PROGRESS" or state.current_player is None:
-                return
-            # Never let the whole room drain itself while nobody is watching.
-            if not state.connections:
-                return
-            fast_outcome = check_fast_forward_outcome(
-                participants=[p.to_bidder_snapshot() for p in state.participants.values()],
-                player=state.current_player.to_block_snapshot(),
-                rules=state.rules,
-                current_bid=state.current_bid,
-                highest_bidder_participant_id=state.highest_bidder_participant_id,
-                passed_participant_ids=state.skipped_participant_ids(),
-            )
-            if fast_outcome is not None:
-                state.timer.cancel()
-                await self._finalize_current_player_unlocked(state, fast_outcome, outgoing)
-                await self._advance_loop_unlocked(state, outgoing)
+            if state.status == "IN_PROGRESS" and state.online_team_count() < 2:
+                await self._auto_pause_unlocked(state, outgoing)
+            elif state.status != "IN_PROGRESS" or state.current_player is None:
+                pass
+            else:
+                await self._fast_forward_if_done_unlocked(state, outgoing)
 
         for ev in outgoing:
             await self._broadcast(state, ev)
+
+    async def _auto_pause_unlocked(
+        self, state: RoomRuntimeState, outgoing: list[dict[str, Any]]
+    ) -> None:
+        """Stop bidding while only one team (or none) is online; resumes on its own."""
+        state.timer.cancel()
+        state.status = "PAUSED"
+        state.auto_paused = True
+        async with self.session_factory() as session:
+            room = await session.get(Room, state.room_id)
+            if room is not None:
+                room.status = "PAUSED"
+                await session.commit()
+        outgoing.append(
+            {
+                "type": "AUCTION_PAUSED",
+                "timer_remaining": state.timer_remaining,
+                "reason": "Only one team is online. Bidding resumes when another team is back",
+            }
+        )
+
+    async def _auto_resume_unlocked(
+        self, state: RoomRuntimeState, outgoing: list[dict[str, Any]]
+    ) -> None:
+        state.auto_paused = False
+        state.status = "IN_PROGRESS"
+        async with self.session_factory() as session:
+            room = await session.get(Room, state.room_id)
+            if room is not None:
+                room.status = "IN_PROGRESS"
+                await session.commit()
+        outgoing.append({"type": "AUCTION_RESUMED", "timer_remaining": state.timer_remaining})
+        if state.current_player is not None:
+            self._start_countdown_unlocked(state)
+        else:
+            await self._advance_loop_unlocked(state, outgoing)
+
+    async def _fast_forward_if_done_unlocked(
+        self, state: RoomRuntimeState, outgoing: list[dict[str, Any]]
+    ) -> None:
+        if state.current_player is None:
+            return
+        fast_outcome = check_fast_forward_outcome(
+            participants=[p.to_bidder_snapshot() for p in state.participants.values()],
+            player=state.current_player.to_block_snapshot(),
+            rules=state.rules,
+            current_bid=state.current_bid,
+            highest_bidder_participant_id=state.highest_bidder_participant_id,
+            passed_participant_ids=state.skipped_participant_ids(),
+        )
+        if fast_outcome is not None:
+            state.timer.cancel()
+            await self._finalize_current_player_unlocked(state, fast_outcome, outgoing)
+            await self._advance_loop_unlocked(state, outgoing)
 
     async def _handle_host_disconnect_grace(
         self,
@@ -596,7 +654,7 @@ class AuctionManager:
         events_to_broadcast: list[dict[str, Any]] = []
         async with state.lock:
             if (
-                state.status != "IN_PROGRESS"
+                not (state.status == "IN_PROGRESS" or state.auto_paused)
                 or state.host_user_id != disconnected_host_id
                 or disconnected_host_id in state.connections
             ):
@@ -733,6 +791,12 @@ class AuctionManager:
                     }
                 )
             elif state.status == "PAUSED":
+                if state.online_team_count() < 2:
+                    await self._send_error(
+                        websocket, "Only one team is online. Wait for another team before resuming"
+                    )
+                    return
+                state.auto_paused = False
                 state.status = "IN_PROGRESS"
                 async with self.session_factory() as session:
                     room = await session.get(Room, state.room_id)
@@ -1027,6 +1091,20 @@ class AuctionManager:
                 )
                 pending = res.scalars().all()
 
+                # Nobody can buy anyone who's left (squads full, purses or overseas
+                # slots used up): mark the rest unsold in one go and end the auction,
+                # instead of putting hundreds of players on the block one by one.
+                unsold_remaining = 0
+                if pending and not self._anyone_can_buy(state, pending):
+                    await session.execute(
+                        update(RoomPlayer)
+                        .where(RoomPlayer.room_id == state.room_id, RoomPlayer.status == "PENDING")
+                        .values(status="UNSOLD")
+                    )
+                    await session.commit()
+                    unsold_remaining = len(pending)
+                    pending = []
+
                 if not pending:
                     state.timer.cancel()
                     state.status = "COMPLETED"
@@ -1036,6 +1114,7 @@ class AuctionManager:
                     outgoing.append(
                         {
                             "type": "AUCTION_COMPLETED",
+                            "unsold_remaining": unsold_remaining,
                             "room_id": state.room_id,
                             "code": state.code,
                             "teams": [
@@ -1126,6 +1205,40 @@ class AuctionManager:
 
             self._start_countdown_unlocked(state)
             return
+
+    @staticmethod
+    def _anyone_can_buy(state: RoomRuntimeState, pending: list[RoomPlayer]) -> bool:
+        """True if at least one team could still legally buy at least one pending player."""
+        rules = state.rules
+        cheapest_local = min(
+            (rp.effective_base_price for rp in pending if not (rp.player and rp.player.is_overseas)),
+            default=None,
+        )
+        cheapest_overseas = min(
+            (rp.effective_base_price for rp in pending if rp.player and rp.player.is_overseas),
+            default=None,
+        )
+        for p in state.participants.values():
+            if p.players_bought_count >= rules.max_squad_size:
+                continue
+            budget = min(
+                p.remaining_purse,
+                compute_max_allowed_bid(
+                    remaining_purse=p.remaining_purse,
+                    min_squad_size=rules.min_squad_size,
+                    players_bought_count=p.players_bought_count,
+                    lowest_set_base_price=rules.lowest_set_base_price,
+                ),
+            )
+            if cheapest_local is not None and cheapest_local <= budget:
+                return True
+            if (
+                cheapest_overseas is not None
+                and p.overseas_bought_count < rules.max_overseas
+                and cheapest_overseas <= budget
+            ):
+                return True
+        return False
 
     async def _send_safe(self, websocket: WebSocket | None, message: dict[str, Any]) -> None:
         if websocket is None:
